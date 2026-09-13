@@ -155,7 +155,8 @@
         }
 
         .toggle-buttons button.scale-large.active,
-        .toggle-buttons button.scale-standard.active {
+        .toggle-buttons button.scale-standard.active,
+        .toggle-buttons button.svc.active {
             background-color: var(--primary-color);
         }
 
@@ -254,10 +255,22 @@
 
         .results-summary {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(4, 1fr);
             gap: 1rem;
             margin-bottom: 1.5rem;
         }
+
+        @media (max-width: 720px) {
+            .results-summary { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .summary-tile .sub {
+            font-size: 0.75rem;
+            color: var(--secondary-color);
+            margin-top: 0.35rem;
+        }
+
+        .summary-tile.on-demand .value { color: var(--text-color); }
 
         .summary-tile {
             border: 1px solid var(--border-color);
@@ -446,6 +459,12 @@
         }
 
         #tenants-table td { vertical-align: middle; }
+        #tenants-table th { white-space: nowrap; }
+        #tenants-table input[data-field="name"] { min-width: 7rem; }
+        #tenants-table input[data-field="files"] { min-width: 5.5rem; }
+        #tenants-table input[type="number"] { min-width: 4.5rem; }
+        #tenants-table select { min-width: 6rem; }
+        .table-scroll { overflow-x: auto; }
 
         .remove-tenant-btn {
             background: none;
@@ -478,8 +497,9 @@
         </header>
 
         <div class="price-banner">
-            <strong>Pricing basis:</strong> AWS us-east-1 / Azure East US <strong>on-demand list price</strong>.
-            Apply contracted, Reserved, or Savings Plan discounts to the BoM export.
+            <strong>Pricing basis:</strong> AWS us-east-1 / Azure East US list prices.
+            The <strong>Monthly</strong> figure is <strong>on-demand</strong>; Initial Load, Annual and 6-Year figures assume
+            <strong>3-year Reserved Instance pricing on all compute</strong>. Storage, network, managed services and hosted LLM tokens are at list.
             <a href="#" id="view-prices-link" style="color: #573e02; margin-left: 0.5rem;">View / edit list prices →</a>
         </div>
 
@@ -488,6 +508,16 @@
                 <h2>1. Configuration</h2>
 
                 <div class="toggle-row">
+                    <div class="toggle-group">
+                        <label class="toggle-label">Services
+                            <span class="info-tip" title="InsightAI: metadata index, activity (audit) index and folder size history. Content Services: metadata index plus OCR / text extraction, full-text search and LLM classification of file content. Both: everything.">ⓘ</span>
+                        </label>
+                        <div class="toggle-buttons" id="services-toggle">
+                            <button class="svc active" data-services="both">InsightAI + Content Services</button>
+                            <button class="svc" data-services="insightai">InsightAI only</button>
+                            <button class="svc" data-services="cs">Content Services only</button>
+                        </div>
+                    </div>
                     <div class="toggle-group">
                         <label class="toggle-label">Cloud Provider</label>
                         <div class="toggle-buttons" id="cloud-toggle">
@@ -568,6 +598,60 @@
                         </div>
 
                         <div class="advanced-section">
+                            <h3>Content Services - OCR, Text Extraction, Classification</h3>
+                            <div class="input-grid">
+                                <div class="input-group">
+                                    <label for="cs-pages-per-doc">Pages per document
+                                        <span class="info-tip" title="Average page count of a document that goes through OCR or text extraction.">ⓘ</span>
+                                    </label>
+                                    <input type="number" id="cs-pages-per-doc" step="1" value="10">
+                                </div>
+                                <div class="input-group">
+                                    <label for="cs-text-per-page">Extracted text per page (KB)
+                                        <span class="info-tip" title="Characters of text produced per page. Drives full-text index size and classification input tokens.">ⓘ</span>
+                                    </label>
+                                    <input type="number" id="cs-text-per-page" step="0.1" value="2.6">
+                                </div>
+                                <div class="input-group">
+                                    <label for="cs-ocr-pps">OCR pages per second per GPU node</label>
+                                    <input type="number" id="cs-ocr-pps" step="0.1" value="3.4">
+                                </div>
+                                <div class="input-group">
+                                    <label for="cs-index-expansion">Full-text index expansion factor
+                                        <span class="info-tip" title="OpenSearch bytes per byte of raw text (stored source + inverted index, after compression).">ⓘ</span>
+                                    </label>
+                                    <input type="number" id="cs-index-expansion" step="0.1" value="1.0">
+                                </div>
+                                <div class="input-group">
+                                    <label for="cs-doc-size">Average document size (KB)
+                                        <span class="info-tip" title="Bytes fetched per document for extraction. Priced as NAT Gateway data processing.">ⓘ</span>
+                                    </label>
+                                    <input type="number" id="cs-doc-size" step="10" value="500">
+                                </div>
+                                <div class="input-group">
+                                    <label for="cs-class-model">Classification model (hosted)</label>
+                                    <input type="text" id="cs-class-model" value="Gemini 2.5 Flash-Lite">
+                                </div>
+                                <div class="input-group">
+                                    <label for="cs-class-in-price">Classification input price ($ per 1M tokens)</label>
+                                    <input type="number" id="cs-class-in-price" step="0.01" value="0.10">
+                                </div>
+                                <div class="input-group">
+                                    <label for="cs-class-out-price">Classification output price ($ per 1M tokens)</label>
+                                    <input type="number" id="cs-class-out-price" step="0.01" value="0.40">
+                                </div>
+                                <div class="input-group">
+                                    <label for="cs-class-chunk">Classification chunk size (characters)</label>
+                                    <input type="number" id="cs-class-chunk" step="1024" value="32768">
+                                </div>
+                                <div class="input-group">
+                                    <label for="cs-class-out-tokens">Classification output tokens per call</label>
+                                    <input type="number" id="cs-class-out-tokens" step="10" value="200">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="advanced-section">
                             <h3>Application Node Sizing</h3>
                             <div class="input-grid">
                                 <div class="input-group">
@@ -585,6 +669,36 @@
                                 <div class="input-group">
                                     <label for="app-tenant-mem">Per-tenant memory (GiB)</label>
                                     <input type="number" id="app-tenant-mem" step="0.1" value="6.7">
+                                </div>
+                                <div class="input-group">
+                                    <label for="app-fsca-cpu">of which audit ingestion (fs-ca) CPU
+                                        <span class="info-tip" title="InsightAI only. Removed from per-tenant demand when Content Services only is selected.">ⓘ</span>
+                                    </label>
+                                    <input type="number" id="app-fsca-cpu" step="0.1" value="0.5">
+                                </div>
+                                <div class="input-group">
+                                    <label for="app-fsca-mem">of which audit ingestion (fs-ca) memory (GiB)</label>
+                                    <input type="number" id="app-fsca-mem" step="0.1" value="1.0">
+                                </div>
+                                <div class="input-group">
+                                    <label for="app-cs-tenant-cpu">Content Services per-tenant CPU
+                                        <span class="info-tip" title="Extraction collector pods + classification worker per tenant. Added when Content Services is on.">ⓘ</span>
+                                    </label>
+                                    <input type="number" id="app-cs-tenant-cpu" step="0.1" value="3.0">
+                                </div>
+                                <div class="input-group">
+                                    <label for="app-cs-tenant-mem">Content Services per-tenant memory (GiB)</label>
+                                    <input type="number" id="app-cs-tenant-mem" step="0.1" value="6.0">
+                                </div>
+                                <div class="input-group">
+                                    <label for="app-cs-base-cpu">Content Services baseline CPU
+                                        <span class="info-tip" title="Extraction queue / workflow services shared by all tenants. Added when Content Services is on.">ⓘ</span>
+                                    </label>
+                                    <input type="number" id="app-cs-base-cpu" step="0.1" value="1.0">
+                                </div>
+                                <div class="input-group">
+                                    <label for="app-cs-base-mem">Content Services baseline memory (GiB)</label>
+                                    <input type="number" id="app-cs-base-mem" step="0.1" value="2.0">
                                 </div>
                                 <div class="input-group">
                                     <label for="app-headroom">Headroom multiplier</label>
@@ -632,21 +746,12 @@
 
             <div class="card" id="tenants-card">
                 <h2>2. Tenants</h2>
+                <div class="table-scroll">
                 <table class="results-table" id="tenants-table">
-                    <thead>
-                        <tr>
-                            <th>Tenant</th>
-                            <th>Number of Files
-                                <span class="info-tip" title="Total filesystem items ingested for this tenant. Accepts shorthand like 100M, 1B, 5B.">ⓘ</span>
-                            </th>
-                            <th>Retention
-                                <span class="info-tip" title="Retention for the tenant's activity (audit) index and folder size history monthly tier.">ⓘ</span>
-                            </th>
-                            <th></th>
-                        </tr>
-                    </thead>
+                    <thead id="tenants-thead"></thead>
                     <tbody id="tenants-tbody"></tbody>
                 </table>
+                </div>
                 <div class="button-group">
                     <button id="add-tenant-btn" class="btn btn-secondary">+ Add Tenant</button>
                 </div>
@@ -659,17 +764,25 @@
                 <div id="warning-container"></div>
 
                 <div class="results-summary">
-                    <div class="summary-tile">
+                    <div class="summary-tile on-demand">
                         <div class="label">Monthly</div>
                         <div class="value" id="total-monthly">$0</div>
+                        <div class="sub">On-demand list price</div>
                     </div>
                     <div class="summary-tile">
-                        <div class="label">1 Year</div>
-                        <div class="value" id="total-1y">$0</div>
+                        <div class="label">Initial Load</div>
+                        <div class="value" id="total-initial">$0</div>
+                        <div class="sub" id="total-initial-sub">One-time, 3-year RI</div>
                     </div>
                     <div class="summary-tile">
-                        <div class="label">3 Years</div>
-                        <div class="value" id="total-3y">$0</div>
+                        <div class="label">Annual</div>
+                        <div class="value" id="total-annual">$0</div>
+                        <div class="sub">Ongoing, 3-year RI</div>
+                    </div>
+                    <div class="summary-tile">
+                        <div class="label">6 Years</div>
+                        <div class="value" id="total-6y">$0</div>
+                        <div class="sub">Annual × 6</div>
                     </div>
                 </div>
 
@@ -681,7 +794,7 @@
                     <thead>
                         <tr>
                             <th>Category</th>
-                            <th class="amount">Monthly</th>
+                            <th class="amount">Monthly (on-demand)</th>
                             <th class="amount">% of Total</th>
                         </tr>
                     </thead>
@@ -714,9 +827,17 @@
             <h2>Cost Model Overview</h2>
             <p>This calculator estimates the customer's cloud infrastructure cost for a CTERA Insight BYOC deployment - a single workload cluster running a single tenant in the customer's AWS or Azure subscription.</p>
 
+            <h3>Services</h3>
+            <ul>
+                <li><strong>InsightAI:</strong> metadata index (fs_md), activity (audit) index and folder size history, fed by the metadata ingestor and audit ingestion.</li>
+                <li><strong>Content Services:</strong> metadata index plus file content: scanned documents go through OCR on a GPU node, text-based documents through CPU text extraction; the extracted text is stored in the metadata index for full-text search, and a hosted LLM classifies the text and writes the classification onto the same document.</li>
+                <li><strong>Both:</strong> everything above on one cluster. Selecting a single service removes the components the other one needs.</li>
+            </ul>
+
             <h3>What's Modeled</h3>
             <ul>
                 <li><strong>Workload cluster:</strong> Kubernetes control plane, OpenSearch (3 master + N data nodes on storage-optimized NVMe instances with S3 remote-backed storage), application nodes (Atlantis, Backoffice, ArgoCD, Argo Workflows, insight-ui, agent-service, self-hosted Git, self-hosted artifact registry), Ingestor JobManagers (always-on) and a single processing TaskManager (duty-cycled per tenant).</li>
+                <li><strong>Content Services:</strong> GPU node(s) running the OCR model, extraction collector and classification worker pods on the application nodes, hosted LLM tokens for classification, and the transfer of document bytes into the cluster.</li>
                 <li><strong>Storage:</strong> OpenSearch data on instance-local NVMe (included in instance price) with a primary segment copy in S3 / Blob (remote store), application-node PVCs for Git + artifact repo, S3 / Blob Hot for input bucket and ingestor checkpoints.</li>
                 <li><strong>Network:</strong> Internal load balancers, NAT Gateway, cross-AZ OpenSearch replication (when 3-AZ enabled), egress, DNS.</li>
                 <li><strong>Managed services:</strong> Secrets Manager / Key Vault, KMS / Key Vault keys, CloudWatch / Log Analytics.</li>
@@ -733,15 +854,26 @@
                 <li><strong>Replicas default to 0</strong> — with remote-backed storage a replica is an uptime choice (shard availability during node failure/restarts), not a durability requirement. Cross-AZ replication cost applies only when a replica is enabled.</li>
             </ul>
 
+            <h3>Content Services Formulas</h3>
+            <ul>
+                <li><strong>Per-tenant inputs</strong> are percentages of the tenant's files (items minus folders): OCR %, text-based %, classification % (at most OCR + text) and a monthly change rate. Changed documents per month = files × change rate; the same percentages then apply to the changed documents.</li>
+                <li><strong>OCR</strong> = OCR documents × pages per document. Initial Load = total pages ÷ (pages per second per GPU node × 3,600) GPU-hours at the 3-year RI hourly price. Ongoing = the number of GPU nodes needed for the monthly changed pages, minimum one, reserved and running continuously.</li>
+                <li><strong>Text extraction</strong> is CPU work on the collector pods, included in the Content Services per-tenant CPU / memory demand. It has no separate line.</li>
+                <li><strong>Full-text storage</strong> = (OCR + text documents) × pages × text per page × index expansion factor, added to the tenant's OpenSearch data. It flows through the same data node ladder and remote store as the metadata.</li>
+                <li><strong>Classification</strong> = one LLM call per chunk of extracted text plus a merge call per four chunks; input tokens ≈ characters ÷ 4 plus a fixed prompt per call, output tokens per call from the advanced settings. Priced at the hosted model's per-token list price, for the initial corpus and for changed documents each month.</li>
+                <li><strong>Document transfer</strong> = documents × average document size, priced as NAT Gateway data processing on the way into the cluster.</li>
+                <li><strong>Application nodes</strong> gain the Content Services baseline and per-tenant CPU / memory; when Content Services only is selected the audit ingestion share is removed.</li>
+            </ul>
+
             <h3>Out of Scope</h3>
             <ul>
                 <li>LLM token costs for the agent service (customer-supplied API key, usage-based).</li>
-                <li>Initial sync ("INIT phase") burst capacity. The model estimates steady-state BAU costs.</li>
+                <li>Initial sync ("INIT phase") burst capacity for the metadata index. The Initial Load figure covers Content Services processing of the existing corpus only.</li>
                 <li>Customer-side network costs outside the cluster (corporate egress to the platform, etc.).</li>
             </ul>
 
             <h3>Pricing</h3>
-            <p>All rates are <strong>on-demand list prices</strong> as published by AWS us-east-1 and Azure East US at the time the calculator was built. Customers should apply their contracted, Reserved Instance, or Savings Plan discounts to the exported BoM.</p>
+            <p>Rates are list prices as published by AWS us-east-1 and Azure East US at the time the calculator was built. The <strong>Monthly</strong> figure uses <strong>on-demand</strong> prices throughout. <strong>Initial Load, Annual and 6 Years</strong> assume <strong>3-year Reserved Instance pricing on every compute line</strong> (OpenSearch masters and data nodes, application nodes, the ingestor node and the GPU node). Storage, network, managed services and hosted LLM tokens have no reservation and stay at list. 6 Years = Annual × 6 and does not include the Initial Load.</p>
         </div>
     </div>
 
@@ -749,7 +881,7 @@
         <div class="modal-content wide">
             <span class="close-btn" data-close="prices-modal">&times;</span>
             <h2 id="prices-title">List Prices</h2>
-            <p>On-demand list prices. Edit values to model alternative pricing scenarios. Changes take effect on the next "Calculate Costs" run.</p>
+            <p>On-demand list prices; the 3-year RI discount is applied to compute lines for the Initial Load, Annual and 6-Year figures. Edit values to model alternative pricing scenarios.</p>
             <div id="prices-content"></div>
             <div class="button-group">
                 <button class="btn btn-secondary" id="reset-prices-btn">Reset to defaults</button>
@@ -821,6 +953,7 @@
                 ],
                 flinkTmHr:  0.1716,        // i8g.large
                 flinkTmNvmeGB: 468,        // local NVMe
+                gpuNodeHr:  1.861,         // g6e.xlarge (1× L40S 48 GB) — OCR model host
                 ebsGB:      0.08,          // gp3
                 blockGB:    0.08,          // app/master block
                 objectGB:   0.023,         // S3 Standard
@@ -834,6 +967,7 @@
                 kmsKeyMo:   1.00,
                 osMasterLabel: 't4g.medium',
                 flinkTmLabel: 'i8g.large (468 GB NVMe)',
+                gpuNodeLabel: 'g6e.xlarge (1× L40S 48 GB)',
                 blockLabel: 'EBS gp3',
                 objectLabel: 'S3 Standard',
                 lbLabel: 'Internal ALB',
@@ -842,7 +976,6 @@
                 kmsLabel: 'KMS key',
                 logsLabel: 'CloudWatch Logs/Metrics',
                 k8sLabel: 'EKS control plane',
-                ri1yDiscount: 0.34,
                 ri3yDiscount: 0.55
             },
             azure: {
@@ -861,6 +994,7 @@
                 ],
                 flinkTmHr:  0.20,          // D4ds_v5 (provisional pick)
                 flinkTmNvmeGB: 150,        // local SSD
+                gpuNodeHr:  1.60,          // NV18ads_A10_v5 (provisional pick) — OCR model host
                 ebsGB:      0.075,         // Premium SSD v2
                 blockGB:    0.075,
                 objectGB:   0.018,         // Blob Hot
@@ -874,6 +1008,7 @@
                 kmsKeyMo:   1.00,
                 osMasterLabel: 'D2pls_v5',
                 flinkTmLabel: 'D4ds_v5 (150 GB local SSD, provisional)',
+                gpuNodeLabel: 'NV18ads_A10_v5 (½ A10 24 GB, provisional)',
                 blockLabel: 'Premium SSD v2',
                 objectLabel: 'Blob Hot',
                 lbLabel: 'Standard Load Balancer',
@@ -882,7 +1017,6 @@
                 kmsLabel: 'Key Vault key',
                 logsLabel: 'Azure Monitor / Log Analytics',
                 k8sLabel: 'AKS control plane (Standard)',
-                ri1yDiscount: 0.40,
                 ri3yDiscount: 0.60
             }
         };
@@ -893,10 +1027,22 @@
         // ===== State =====
         let selectedCloud = 'aws';
         let selectedReplicas = 0;   // 0 = no replica (default), 1 = replica for uptime
+        let selectedServices = 'both';  // 'both' | 'insightai' | 'cs'
+        const TENANT_DEFAULTS = { ocrPct: 5, textPct: 20, classPct: 10, changePct: 2 };
         let tenants = [
-            { name: 'Tenant 1', files: '100M', retentionMonths: 12 }
+            { name: 'Tenant 1', files: '100M', retentionMonths: 12, ...TENANT_DEFAULTS }
         ];
         let lastCalc = null;
+
+        const servicesOn = () => ({
+            insightAi: selectedServices !== 'cs',
+            cs: selectedServices !== 'insightai'
+        });
+        const servicesLabel = () => ({
+            both: 'InsightAI + Content Services',
+            insightai: 'InsightAI only',
+            cs: 'Content Services only'
+        })[selectedServices];
 
         // ===== Helpers =====
         const HOURS_PER_MONTH = 730;
@@ -932,6 +1078,14 @@
 
         const ceil100 = (v) => Math.max(100, Math.ceil(v / 100) * 100);
 
+        // Numeric input reader: falls back to the default only when the field is
+        // empty or not a number, so an explicit 0 is honoured.
+        const numInput = (id, def) => {
+            const v = parseFloat(document.getElementById(id).value);
+            return isNaN(v) ? def : v;
+        };
+        const fmtTokens = (t) => t >= 1e9 ? (t / 1e9).toFixed(2) + ' B' : t >= 1e6 ? (t / 1e6).toFixed(1) + ' M' : fmtN(t, 0);
+
         // ===== DOM refs =====
         const calculateBtn = document.getElementById('calculate-btn');
         const toggleAdvancedBtn = document.getElementById('toggle-advanced-btn');
@@ -939,6 +1093,7 @@
         const resultsCard = document.getElementById('results-card');
         const cloudToggle = document.getElementById('cloud-toggle');
         const replicaToggle = document.getElementById('replica-toggle');
+        const servicesToggle = document.getElementById('services-toggle');
         const resultsTbody = document.getElementById('results-tbody');
         const warningContainer = document.getElementById('warning-container');
 
@@ -961,23 +1116,53 @@
             if (lastCalc) runCalculations();
         });
 
+        servicesToggle.addEventListener('click', (e) => {
+            const btn = e.target.closest('button');
+            if (!btn) return;
+            servicesToggle.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedServices = btn.dataset.services;
+            renderTenants();   // columns depend on the selected services; values are kept
+            if (lastCalc) runCalculations();
+        });
+
         // ===== Tenants =====
+        const tenantsThead = document.getElementById('tenants-thead');
         const tenantsTbody = document.getElementById('tenants-tbody');
+        const PCT_FIELDS = ['ocrPct', 'textPct', 'classPct', 'changePct'];
 
         function renderTenants() {
-            tenantsTbody.innerHTML = tenants.map((t, i) => `
-                <tr data-idx="${i}">
-                    <td><input type="text" data-field="name" value="${t.name.replace(/"/g, '&quot;')}"></td>
-                    <td><input type="text" data-field="files" value="${String(t.files).replace(/"/g, '&quot;')}"></td>
-                    <td>
-                        <select data-field="retentionMonths">
-                            <option value="6" ${t.retentionMonths === 6 ? 'selected' : ''}>6 months</option>
-                            <option value="12" ${t.retentionMonths === 12 ? 'selected' : ''}>1 year</option>
-                        </select>
-                    </td>
-                    <td><button class="remove-tenant-btn" title="Remove tenant" ${tenants.length === 1 ? 'disabled' : ''}>&times;</button></td>
-                </tr>
-            `).join('');
+            const svc = servicesOn();
+            const tip = (text) => `<span class="info-tip" title="${text.replace(/"/g, '&quot;')}">ⓘ</span>`;
+
+            let head = '<tr><th>Tenant</th>';
+            head += '<th>Number of Files ' + tip('Total filesystem items ingested for this tenant. Accepts shorthand like 100M, 1B, 5B. Content Services percentages apply to files only (items minus the folder ratio).') + '</th>';
+            if (svc.insightAi) head += '<th>Retention ' + tip("Retention for the tenant's activity (audit) index and folder size history monthly tier.") + '</th>';
+            if (svc.cs) {
+                head += '<th>OCR % ' + tip('Share of files that are scanned documents and need OCR on the GPU node.') + '</th>';
+                head += '<th>Text % ' + tip('Share of files that are text-based documents (digital PDF, Office, text) extracted on CPU.') + '</th>';
+                head += '<th>Classification % ' + tip('Share of files whose extracted text is classified by the hosted LLM. At most OCR % + Text %.') + '</th>';
+                head += '<th>Change rate %/mo ' + tip('Files new or changed per month, as a share of the tenant\'s files. OCR, text and classification percentages apply to the changed files too, giving the ongoing cost.') + '</th>';
+            }
+            head += '<th></th></tr>';
+            tenantsThead.innerHTML = head;
+
+            const pctInput = (t, field) => `<td><input type="number" min="0" max="100" step="0.5" data-field="${field}" value="${t[field]}"></td>`;
+
+            tenantsTbody.innerHTML = tenants.map((t, i) => {
+                let row = `<tr data-idx="${i}">`;
+                row += `<td><input type="text" data-field="name" value="${t.name.replace(/"/g, '&quot;')}"></td>`;
+                row += `<td><input type="text" data-field="files" value="${String(t.files).replace(/"/g, '&quot;')}"></td>`;
+                if (svc.insightAi) {
+                    row += `<td><select data-field="retentionMonths">
+                        <option value="6" ${t.retentionMonths === 6 ? 'selected' : ''}>6 months</option>
+                        <option value="12" ${t.retentionMonths === 12 ? 'selected' : ''}>1 year</option>
+                    </select></td>`;
+                }
+                if (svc.cs) PCT_FIELDS.forEach(f => { row += pctInput(t, f); });
+                row += `<td><button class="remove-tenant-btn" title="Remove tenant" ${tenants.length === 1 ? 'disabled' : ''}>&times;</button></td>`;
+                return row + '</tr>';
+            }).join('');
         }
 
         tenantsTbody.addEventListener('change', (e) => {
@@ -987,6 +1172,11 @@
             const t = tenants[parseInt(tr.dataset.idx, 10)];
             if (!t) return;
             if (field === 'retentionMonths') t.retentionMonths = parseInt(e.target.value, 10);
+            else if (PCT_FIELDS.includes(field)) {
+                const v = parseFloat(e.target.value);
+                t[field] = isNaN(v) ? 0 : Math.min(100, Math.max(0, v));
+                e.target.value = t[field];
+            }
             else t[field] = e.target.value;
             if (lastCalc) runCalculations();
         });
@@ -1003,9 +1193,8 @@
         document.getElementById('add-tenant-btn').addEventListener('click', () => {
             const prev = tenants[tenants.length - 1];
             tenants.push({
-                name: `Tenant ${tenants.length + 1}`,
-                files: prev.files,
-                retentionMonths: prev.retentionMonths
+                ...prev,
+                name: `Tenant ${tenants.length + 1}`
             });
             renderTenants();
             if (lastCalc) runCalculations();
@@ -1017,75 +1206,161 @@
 
         // ===== Core calculation =====
         function gatherInputs() {
+            const svc = servicesOn();
             return {
                 cloud: selectedCloud,
                 az: 3, // Always 3-AZ topology
-                statePerFileKB: parseFloat(document.getElementById('state-per-file').value) || 0.1,
-                folderRatioPct: parseFloat(document.getElementById('folder-ratio').value) || 10,
-                mdRecordBytes: parseFloat(document.getElementById('md-record-size').value) || 327,
-                snapRecordBytes: parseFloat(document.getElementById('snap-record-size').value) || 228,
-                auditRate: parseFloat(document.getElementById('audit-rate').value) || 0.0022,
-                auditRecordSizeBytes: parseFloat(document.getElementById('audit-record-size').value) || 771,
-                monthlySamplePct: parseFloat(document.getElementById('monthly-sample').value) || 5,
+                services: selectedServices,
+                insightAi: svc.insightAi,
+                cs: svc.cs,
+                statePerFileKB: numInput('state-per-file', 0.1),
+                folderRatioPct: numInput('folder-ratio', 10),
+                mdRecordBytes: numInput('md-record-size', 327),
+                snapRecordBytes: numInput('snap-record-size', 228),
+                auditRate: numInput('audit-rate', 0.0022),
+                auditRecordSizeBytes: numInput('audit-record-size', 771),
+                monthlySamplePct: numInput('monthly-sample', 5),
                 replicas: selectedReplicas,
-                osWatermarkPct: parseFloat(document.getElementById('os-watermark').value) || 85,
-                flinkDutyPct: parseFloat(document.getElementById('flink-duty-cycle').value) || 30,
-                flinkNvmePct: parseFloat(document.getElementById('flink-nvme-usage').value) || 85,
-                appBaseCpu: parseFloat(document.getElementById('app-base-cpu').value) || 6.5,
-                appBaseMemGiB: parseFloat(document.getElementById('app-base-mem').value) || 24.7,
-                appTenantCpu: parseFloat(document.getElementById('app-tenant-cpu').value) || 3.5,
-                appTenantMemGiB: parseFloat(document.getElementById('app-tenant-mem').value) || 6.7,
-                appHeadroom: parseFloat(document.getElementById('app-headroom').value) || 1.2,
-                appMinNodes: parseFloat(document.getElementById('app-min-nodes').value) || 2,
-                gitPvcGB: parseFloat(document.getElementById('git-pvc').value) || 300,
-                numLbs: parseFloat(document.getElementById('num-lbs').value) || 2,
-                egressGB: parseFloat(document.getElementById('egress-gb').value) || 50,
-                numSecrets: parseFloat(document.getElementById('num-secrets').value) || 10,
-                numKmsKeys: parseFloat(document.getElementById('num-kms-keys').value) || 2,
-                logsFlat: parseFloat(document.getElementById('logs-flat').value) || 20
+                osWatermarkPct: numInput('os-watermark', 85),
+                flinkDutyPct: numInput('flink-duty-cycle', 30),
+                flinkNvmePct: numInput('flink-nvme-usage', 85),
+                appBaseCpu: numInput('app-base-cpu', 6.5),
+                appBaseMemGiB: numInput('app-base-mem', 24.7),
+                appTenantCpu: numInput('app-tenant-cpu', 3.5),
+                appTenantMemGiB: numInput('app-tenant-mem', 6.7),
+                appFsCaCpu: numInput('app-fsca-cpu', 0.5),
+                appFsCaMemGiB: numInput('app-fsca-mem', 1.0),
+                appCsTenantCpu: numInput('app-cs-tenant-cpu', 3.0),
+                appCsTenantMemGiB: numInput('app-cs-tenant-mem', 6.0),
+                appCsBaseCpu: numInput('app-cs-base-cpu', 1.0),
+                appCsBaseMemGiB: numInput('app-cs-base-mem', 2.0),
+                appHeadroom: numInput('app-headroom', 1.2),
+                appMinNodes: numInput('app-min-nodes', 2),
+                gitPvcGB: numInput('git-pvc', 300),
+                numLbs: numInput('num-lbs', 2),
+                egressGB: numInput('egress-gb', 50),
+                numSecrets: numInput('num-secrets', 10),
+                numKmsKeys: numInput('num-kms-keys', 2),
+                logsFlat: numInput('logs-flat', 20),
+                // Content Services constants
+                csPagesPerDoc: numInput('cs-pages-per-doc', 10),
+                csTextPerPageKB: numInput('cs-text-per-page', 2.6),
+                csOcrPagesPerSec: numInput('cs-ocr-pps', 3.4),
+                csIndexExpansion: numInput('cs-index-expansion', 1.0),
+                csDocSizeKB: numInput('cs-doc-size', 500),
+                csClassModel: (document.getElementById('cs-class-model').value || 'hosted LLM').trim(),
+                csClassInPrice: numInput('cs-class-in-price', 0.10),
+                csClassOutPrice: numInput('cs-class-out-price', 0.40),
+                csClassChunkChars: numInput('cs-class-chunk', 32768),
+                csClassOutTokens: numInput('cs-class-out-tokens', 200),
+                csClassPromptTokens: 300   // fixed system prompt + schema per call
             };
         }
 
         function calculateSizing(I, P) {
             const usableNvmePerNode = P.flinkTmNvmeGB * (I.flinkNvmePct / 100);
             const FULL_SNAPSHOTS = 11;                          // 7 daily + 4 weekly
+            const ia = I.insightAi;
+            const cs = I.cs;
+
+            // ---- Content Services per-document constants (shared by all tenants) ----
+            const textCharsPerDoc = I.csPagesPerDoc * I.csTextPerPageKB * KB;   // characters of extracted text per document
+            const textBytesPerDoc = textCharsPerDoc * I.csIndexExpansion;        // bytes stored in OpenSearch per document
+            const classChunks = Math.max(1, Math.ceil(textCharsPerDoc / Math.max(1, I.csClassChunkChars)));
+            const classMergeCalls = classChunks > 1 ? Math.ceil(classChunks / 4) : 0;
+            const classCalls = classChunks + classMergeCalls;
+            // Merge calls re-read up to four chunk results; classify calls read the chunk text
+            const classInTokensPerDoc = textCharsPerDoc / 4
+                + classChunks * I.csClassPromptTokens
+                + classMergeCalls * (I.csClassPromptTokens + 4 * I.csClassOutTokens);
+            const classOutTokensPerDoc = classCalls * I.csClassOutTokens;
 
             // ---- Per-tenant sizing, then aggregate across the cluster ----
             const tenantSizings = tenants.map(t => {
                 const files = parseFileCount(t.files);
                 const folders = files * (I.folderRatioPct / 100);
+                const filesOnly = Math.max(0, files - folders);          // Content Services percentages apply to files only
                 const retentionDays = t.retentionMonths * DAYS_PER_MONTH;
                 const monthlySnapshots = t.retentionMonths - 1; // months 2..retention
 
+                // InsightAI indices (metadata is always present)
                 const fsMdGB = (files * I.mdRecordBytes) / GB;
-                const auditRollupPerDay = files * I.auditRate;
-                const auditGB = (auditRollupPerDay * I.auditRecordSizeBytes * retentionDays) / GB;
-                const snapFullGB = (folders * FULL_SNAPSHOTS * I.snapRecordBytes) / GB;
-                const snapReducedGB = (folders * (I.monthlySamplePct / 100) * monthlySnapshots * I.snapRecordBytes) / GB;
+                const auditRollupPerDay = ia ? files * I.auditRate : 0;
+                const auditGB = ia ? (auditRollupPerDay * I.auditRecordSizeBytes * retentionDays) / GB : 0;
+                const snapFullGB = ia ? (folders * FULL_SNAPSHOTS * I.snapRecordBytes) / GB : 0;
+                const snapReducedGB = ia ? (folders * (I.monthlySamplePct / 100) * monthlySnapshots * I.snapRecordBytes) / GB : 0;
                 const snapTotalGB = snapFullGB + snapReducedGB;
-                const snapDailyGB = (folders * I.snapRecordBytes) / GB;   // daily-tier write volume
-                const rawDataGB = fsMdGB + auditGB + snapTotalGB;
+                const snapDailyGB = ia ? (folders * I.snapRecordBytes) / GB : 0;   // daily-tier write volume
                 const stateGB = (files * I.statePerFileKB) / MB;          // Flink state, per tenant
 
+                // Content Services document populations
+                const ocrPct = cs ? (t.ocrPct || 0) : 0;
+                const textPct = cs ? (t.textPct || 0) : 0;
+                const classPctRaw = cs ? (t.classPct || 0) : 0;
+                const classPct = Math.min(classPctRaw, ocrPct + textPct);
+                const classClamped = classPctRaw > ocrPct + textPct;
+                const changePct = cs ? (t.changePct || 0) : 0;
+
+                const ocrDocs = filesOnly * ocrPct / 100;
+                const textDocs = filesOnly * textPct / 100;
+                const classDocs = filesOnly * classPct / 100;
+                const extractedDocs = ocrDocs + textDocs;
+                const ocrPages = ocrDocs * I.csPagesPerDoc;
+                const fullTextGB = (extractedDocs * textBytesPerDoc) / GB;
+
+                // Ongoing: changed files per month, same percentages applied
+                const changedFiles = filesOnly * changePct / 100;
+                const ocrDocsMo = changedFiles * ocrPct / 100;
+                const textDocsMo = changedFiles * textPct / 100;
+                const classDocsMo = changedFiles * classPct / 100;
+                const extractedDocsMo = ocrDocsMo + textDocsMo;
+                const ocrPagesMo = ocrDocsMo * I.csPagesPerDoc;
+                const fullTextWritesGBMo = (extractedDocsMo * textBytesPerDoc) / GB;
+
+                const classInTokens = classDocs * classInTokensPerDoc;
+                const classOutTokens = classDocs * classOutTokensPerDoc;
+                const classInTokensMo = classDocsMo * classInTokensPerDoc;
+                const classOutTokensMo = classDocsMo * classOutTokensPerDoc;
+
+                const transferGB = (extractedDocs * I.csDocSizeKB * KB) / GB;
+                const transferGBMo = (extractedDocsMo * I.csDocSizeKB * KB) / GB;
+
+                const rawDataGB = fsMdGB + auditGB + snapTotalGB + fullTextGB;
+
                 return {
-                    name: t.name, files, retentionMonths: t.retentionMonths,
+                    name: t.name, files, filesOnly, retentionMonths: t.retentionMonths,
                     folders, fsMdGB, auditRollupPerDay, auditGB,
                     snapFullGB, snapReducedGB, snapTotalGB, snapDailyGB,
-                    rawDataGB, stateGB
+                    rawDataGB, stateGB,
+                    ocrPct, textPct, classPct, classClamped, changePct,
+                    ocrDocs, textDocs, classDocs, extractedDocs, ocrPages, fullTextGB,
+                    changedFiles, ocrDocsMo, textDocsMo, classDocsMo, extractedDocsMo, ocrPagesMo, fullTextWritesGBMo,
+                    classInTokens, classOutTokens, classInTokensMo, classOutTokensMo,
+                    transferGB, transferGBMo
                 };
             });
 
+            const sum = (k) => tenantSizings.reduce((s, t) => s + t[k], 0);
             const numTenants = tenantSizings.length;
-            const totalFiles = tenantSizings.reduce((s, t) => s + t.files, 0);
-            const stateGB = tenantSizings.reduce((s, t) => s + t.stateGB, 0);
-            const fsMdGB = tenantSizings.reduce((s, t) => s + t.fsMdGB, 0);
-            const auditGB = tenantSizings.reduce((s, t) => s + t.auditGB, 0);
-            const auditRollupPerDay = tenantSizings.reduce((s, t) => s + t.auditRollupPerDay, 0);
-            const snapFullGB = tenantSizings.reduce((s, t) => s + t.snapFullGB, 0);
-            const snapReducedGB = tenantSizings.reduce((s, t) => s + t.snapReducedGB, 0);
-            const snapDailyGB = tenantSizings.reduce((s, t) => s + t.snapDailyGB, 0);
-            const rawDataGB = tenantSizings.reduce((s, t) => s + t.rawDataGB, 0);
-            const folders = tenantSizings.reduce((s, t) => s + t.folders, 0);
+            const totalFiles = sum('files');
+            const stateGB = sum('stateGB');
+            const fsMdGB = sum('fsMdGB');
+            const auditGB = sum('auditGB');
+            const auditRollupPerDay = sum('auditRollupPerDay');
+            const snapFullGB = sum('snapFullGB');
+            const snapReducedGB = sum('snapReducedGB');
+            const snapDailyGB = sum('snapDailyGB');
+            const rawDataGB = sum('rawDataGB');
+            const folders = sum('folders');
+            const fullTextGB = sum('fullTextGB');
+            const fullTextWritesGBMo = sum('fullTextWritesGBMo');
+            const ocrDocs = sum('ocrDocs'), textDocs = sum('textDocs'), classDocs = sum('classDocs');
+            const ocrPages = sum('ocrPages'), ocrPagesMo = sum('ocrPagesMo');
+            const changedFiles = sum('changedFiles');
+            const ocrDocsMo = sum('ocrDocsMo'), textDocsMo = sum('textDocsMo'), classDocsMo = sum('classDocsMo');
+            const classInTokens = sum('classInTokens'), classOutTokens = sum('classOutTokens');
+            const classInTokensMo = sum('classInTokensMo'), classOutTokensMo = sum('classOutTokensMo');
+            const transferGB = sum('transferGB'), transferGBMo = sum('transferGBMo');
 
             // Ingestor: 1 TM per tenant, duty-cycled; billed as tenant-hours
             const ingestorNodes = 1;
@@ -1094,51 +1369,80 @@
 
             const provisionedGB = rawDataGB * (1 + I.replicas);
 
-            // Application nodes: baseline + per-tenant demand, cheapest-fit ladder
-            const appCpuDemand = (I.appBaseCpu + I.appTenantCpu * numTenants) * I.appHeadroom;
-            const appMemDemand = (I.appBaseMemGiB + I.appTenantMemGiB * numTenants) * I.appHeadroom;
+            // OCR GPU nodes: initial load as GPU-hours for the whole corpus;
+            // ongoing as reserved nodes sized for the monthly changed pages (min 1 while any OCR runs).
+            const pagesPerGpuHour = I.csOcrPagesPerSec * 3600;
+            const pagesPerGpuMonth = pagesPerGpuHour * HOURS_PER_MONTH;
+            const ocrGpuHoursInitial = pagesPerGpuHour > 0 ? ocrPages / pagesPerGpuHour : 0;
+            const gpuNodes = (cs && ocrPagesMo > 0 && pagesPerGpuMonth > 0)
+                ? Math.max(1, Math.ceil(ocrPagesMo / pagesPerGpuMonth)) : 0;
+
+            // Application nodes: baseline + per-tenant demand, cheapest-fit ladder.
             // Instance pricing is ~linear per vCPU, so pure cheapest-fit degenerates
             // into many tiny nodes. Treat options within 15% of the cheapest as
             // ties and prefer the one with fewer (larger) nodes.
-            const appOptions = P.appNodeSizes.map(size => {
-                const n = Math.max(I.appMinNodes,
-                    Math.ceil(appCpuDemand / size.cpu),
-                    Math.ceil(appMemDemand / size.memGiB));
-                return { size, n, cost: n * size.hr };
-            });
-            const minAppCost = Math.min(...appOptions.map(o => o.cost));
-            const bestApp = appOptions
-                .filter(o => o.cost <= minAppCost * 1.15)
-                .reduce((a, b) => (b.n < a.n ? b : a));
+            const fitAppNodes = (cpuDemand, memDemand) => {
+                const options = P.appNodeSizes.map(size => {
+                    const n = Math.max(I.appMinNodes,
+                        Math.ceil(cpuDemand / size.cpu),
+                        Math.ceil(memDemand / size.memGiB));
+                    return { size, n, cost: n * size.hr };
+                });
+                const minCost = Math.min(...options.map(o => o.cost));
+                return options.filter(o => o.cost <= minCost * 1.15).reduce((a, b) => (b.n < a.n ? b : a));
+            };
+            // Per-tenant demand: InsightAI share (minus fs-ca when InsightAI is off) + Content Services share
+            let tenantCpu = I.appTenantCpu - (ia ? 0 : I.appFsCaCpu);
+            let tenantMem = I.appTenantMemGiB - (ia ? 0 : I.appFsCaMemGiB);
+            const tenantCpuNoCs = tenantCpu, tenantMemNoCs = tenantMem;
+            if (cs) { tenantCpu += I.appCsTenantCpu; tenantMem += I.appCsTenantMemGiB; }
+            const baseCpu = I.appBaseCpu + (cs ? I.appCsBaseCpu : 0);
+            const baseMem = I.appBaseMemGiB + (cs ? I.appCsBaseMemGiB : 0);
+            const appCpuDemand = (baseCpu + tenantCpu * numTenants) * I.appHeadroom;
+            const appMemDemand = (baseMem + tenantMem * numTenants) * I.appHeadroom;
+            const bestApp = fitAppNodes(appCpuDemand, appMemDemand);
             const appNodeInstance = bestApp.size;
             const appNodes = bestApp.n;
+            // Reference fit without Content Services, to show what CS adds to the app node group
+            const bestAppNoCs = cs
+                ? fitAppNodes((I.appBaseCpu + tenantCpuNoCs * numTenants) * I.appHeadroom,
+                              (I.appBaseMemGiB + tenantMemNoCs * numTenants) * I.appHeadroom)
+                : bestApp;
+            const appCsCpu = cs ? (I.appCsBaseCpu + I.appCsTenantCpu * numTenants) * I.appHeadroom : 0;
+            const appCsMem = cs ? (I.appCsBaseMemGiB + I.appCsTenantMemGiB * numTenants) * I.appHeadroom : 0;
 
             // Data node size + count from local NVMe capacity (watermark).
             // Pick the smallest instance in the ladder that holds the data in the
             // minimum node count (1, or 2 when a replica needs a second node);
             // otherwise fall back to the largest size and scale out.
             const minOsNodes = 1 + I.replicas;
-            let osDataInstance = P.osDataSizes[P.osDataSizes.length - 1];
-            let osDataNodes = Math.max(minOsNodes,
-                Math.ceil(provisionedGB / (osDataInstance.nvmeGB * (I.osWatermarkPct / 100))));
-            for (const size of P.osDataSizes) {
-                const n = Math.ceil(provisionedGB / (size.nvmeGB * (I.osWatermarkPct / 100)));
-                if (n <= minOsNodes) {
-                    osDataInstance = size;
-                    osDataNodes = minOsNodes;
-                    break;
+            const fitOsNodes = (gb) => {
+                let instance = P.osDataSizes[P.osDataSizes.length - 1];
+                let nodes = Math.max(minOsNodes,
+                    Math.ceil(gb / (instance.nvmeGB * (I.osWatermarkPct / 100))));
+                for (const size of P.osDataSizes) {
+                    const n = Math.ceil(gb / (size.nvmeGB * (I.osWatermarkPct / 100)));
+                    if (n <= minOsNodes) { instance = size; nodes = minOsNodes; break; }
                 }
-            }
+                return { instance, nodes };
+            };
+            const osFit = fitOsNodes(provisionedGB);
+            const osDataInstance = osFit.instance;
+            const osDataNodes = osFit.nodes;
             const usableOsNvmePerNode = osDataInstance.nvmeGB * (I.osWatermarkPct / 100);
+            // Reference fit without full text, to show what CS adds to the data nodes
+            const osFitNoCs = cs ? fitOsNodes((rawDataGB - fullTextGB) * (1 + I.replicas)) : osFit;
 
             // Cross-AZ replication (only when a replica is enabled)
             const dailyWritesGB = (auditRollupPerDay * I.auditRecordSizeBytes) / GB
-                + snapDailyGB;
+                + snapDailyGB
+                + fullTextWritesGBMo / DAYS_PER_MONTH;
             const monthlyReplicaGB = (I.az === 3) ? dailyWritesGB * I.replicas * DAYS_PER_MONTH : 0;
 
-            // S3 / Blob: input bucket (90d) + Ingestor checkpoints + OS remote store
+            // S3 / Blob: input bucket (90d, InsightAI) + Ingestor checkpoints + OS remote store
             const remoteStoreGB = rawDataGB;                                     // primary segment copy in S3
-            const s3InputGB = (auditRollupPerDay * I.auditRecordSizeBytes * 90) / GB  // raw audit input
+            const auditInputGB = ia ? (auditRollupPerDay * I.auditRecordSizeBytes * 90) / GB : 0;
+            const s3InputGB = auditInputGB
                 + stateGB * 1.5                                                  // checkpoints
                 + remoteStoreGB;
 
@@ -1149,8 +1453,18 @@
                 fsMdGB, auditRollupPerDay, auditGB, snapDailyGB,
                 snapFullGB, snapReducedGB,
                 rawDataGB, provisionedGB, usableOsNvmePerNode, osDataInstance, osDataNodes,
+                osDataInstanceNoCs: osFitNoCs.instance, osDataNodesNoCs: osFitNoCs.nodes,
                 appCpuDemand, appMemDemand, appNodeInstance, appNodes,
-                monthlyReplicaGB, remoteStoreGB, s3InputGB
+                appNodeInstanceNoCs: bestAppNoCs.size, appNodesNoCs: bestAppNoCs.n, appCsCpu, appCsMem,
+                monthlyReplicaGB, remoteStoreGB, s3InputGB,
+                // Content Services
+                textCharsPerDoc, textBytesPerDoc, classChunks, classMergeCalls, classInTokensPerDoc, classOutTokensPerDoc,
+                fullTextGB, fullTextWritesGBMo,
+                ocrDocs, textDocs, classDocs, ocrPages, ocrPagesMo,
+                changedFiles, ocrDocsMo, textDocsMo, classDocsMo,
+                classInTokens, classOutTokens, classInTokensMo, classOutTokensMo,
+                transferGB, transferGBMo,
+                pagesPerGpuHour, pagesPerGpuMonth, ocrGpuHoursInitial, gpuNodes
             };
         }
 
@@ -1185,21 +1499,47 @@
             const logs = I.logsFlat;
             const managed = secrets + kms + logs;
 
-            // ----- Aggregates -----
-            const total = compute + storage + network + managed;
+            // ----- Content Services (ongoing, monthly) -----
+            const gpu = S.gpuNodes * P.gpuNodeHr * HOURS_PER_MONTH;            // reserved OCR node(s), on-demand rate here
+            const classification = (S.classInTokensMo / 1e6) * I.csClassInPrice
+                + (S.classOutTokensMo / 1e6) * I.csClassOutPrice;
+            const csTransfer = S.transferGBMo * P.natGB;
+            const cs = gpu + classification + csTransfer;
+            // Informational: what Content Services adds to lines that live in other categories
+            const appNodeNoCs = S.appNodesNoCs * S.appNodeInstanceNoCs.hr * HOURS_PER_MONTH;
+            const osDataNoCs = S.osDataNodesNoCs * S.osDataInstanceNoCs.hr * HOURS_PER_MONTH;
+            const appNodeCsDelta = appNode - appNodeNoCs;
+            const osDataCsDelta = osData - osDataNoCs;
+            const fullTextRemoteStore = S.fullTextGB * P.objectGB;
 
-            // ----- RI Discount for 1Y/3Y (Compute Only, excluding K8s) -----
-            const discountableCompute = osMaster + osData + appNode + ingestor;
+            // ----- Aggregates (Monthly = on-demand) -----
+            const total = compute + storage + network + managed + cs;
+
+            // ----- 3-year RI on all compute lines (K8s control plane has no reservation) -----
+            const riFactor = 1 - P.ri3yDiscount;
+            const discountableCompute = osMaster + osData + appNode + ingestor + gpu;
             const nonDiscountable = total - discountableCompute;
-            const total1y = (discountableCompute * (1 - P.ri1yDiscount) + nonDiscountable) * 12;
-            const total3y = (discountableCompute * (1 - P.ri3yDiscount) + nonDiscountable) * 36;
+            const monthlyRi = discountableCompute * riFactor + nonDiscountable;
+            const annual = monthlyRi * 12;
+            const sixYears = annual * 6;
+
+            // ----- Initial Load (one-time; GPU hours at the 3-year RI rate) -----
+            const initialOcr = S.ocrGpuHoursInitial * P.gpuNodeHr * riFactor;
+            const initialClassification = (S.classInTokens / 1e6) * I.csClassInPrice
+                + (S.classOutTokens / 1e6) * I.csClassOutPrice;
+            const initialTransfer = S.transferGB * P.natGB;
+            const initial = initialOcr + initialClassification + initialTransfer;
 
             return {
                 k8s, osMaster, osData, appNode, ingestor, compute,
                 osMasterDisk, appPvc, objectStorage, storage,
                 lbs, natBase, natData, egress, crossAz, dns, network,
                 secrets, kms, logs, managed,
-                total, total1y, total3y
+                gpu, classification, csTransfer, cs,
+                appNodeCsDelta, osDataCsDelta, fullTextRemoteStore,
+                riFactor, discountableCompute, monthlyRi,
+                initialOcr, initialClassification, initialTransfer, initial,
+                total, annual, sixYears
             };
         }
 
@@ -1225,21 +1565,41 @@
             if (I.az === 1) {
                 warnings.push(`<strong>1-AZ deployment:</strong> No cross-AZ replication cost is included, but the cluster has no zone-level redundancy. Use 3-AZ for production HA.`);
             }
+            S.tenantSizings.forEach(t => {
+                if (t.classClamped) {
+                    warnings.push(`<strong>Classification % capped for ${t.name}:</strong> only extracted text can be classified, so classification is limited to OCR % + Text % = ${t.ocrPct + t.textPct}%.`);
+                }
+            });
+            if (I.cs && S.gpuNodes > 0) {
+                warnings.push(`<strong>OCR GPU node reserved:</strong> ${S.gpuNodes} × ${P.gpuNodeLabel} runs continuously for the ongoing OCR volume (${fmtN(S.ocrPagesMo, 0)} pages/month; one node covers ${fmtN(S.pagesPerGpuMonth, 0)} pages/month). The Initial Load processes the existing corpus on as many nodes as needed, billed by the GPU-hour.`);
+            }
             if (warnings.length) {
                 warningContainer.innerHTML = warnings.map(w => `<div class="warning-banner">${w}</div>`).join('');
             }
 
             // Tenant summary line
-            document.getElementById('tenant-summary-note').innerHTML =
+            let summary =
+                `<strong>${servicesLabel()}</strong> · ` +
                 `<strong>${S.numTenants}</strong> tenant${S.numTenants > 1 ? 's' : ''}, ` +
                 `<strong>${fmtN(S.totalFiles, 0)}</strong> files total, ` +
-                `index storage ${fmtGB(S.provisionedGB)}, ` +
-                `${S.osDataNodes} × OS data + ${S.appNodes} × app nodes.`;
+                `index storage ${fmtGB(S.provisionedGB)}` +
+                (I.cs ? ` (of which full text ${fmtGB(S.fullTextGB * (1 + I.replicas))})` : '') +
+                `, ${S.osDataNodes} × OS data + ${S.appNodes} × app nodes` +
+                (I.cs ? ` + ${S.gpuNodes} × GPU` : '') + '.';
+            if (I.cs) {
+                summary += `<br>Content Services: ${fmtN(S.ocrDocs, 0)} OCR documents (${fmtN(S.ocrPages, 0)} pages), ` +
+                    `${fmtN(S.textDocs, 0)} text documents, ${fmtN(S.classDocs, 0)} classified; ` +
+                    `ongoing ${fmtN(S.changedFiles, 0)} changed files/month → ${fmtN(S.ocrPagesMo, 0)} OCR pages, ` +
+                    `${fmtN(S.textDocsMo, 0)} text extractions, ${fmtN(S.classDocsMo, 0)} classifications per month.`;
+            }
+            document.getElementById('tenant-summary-note').innerHTML = summary;
 
             // Render summary tiles
             document.getElementById('total-monthly').textContent = fmt$(C.total);
-            document.getElementById('total-1y').textContent = fmt$(C.total1y);
-            document.getElementById('total-3y').textContent = fmt$(C.total3y);
+            document.getElementById('total-initial').textContent = I.cs ? fmt$(C.initial) : '-';
+            document.getElementById('total-initial-sub').textContent = I.cs ? 'One-time, 3-year RI' : 'Content Services only';
+            document.getElementById('total-annual').textContent = fmt$(C.annual);
+            document.getElementById('total-6y').textContent = fmt$(C.sixYears);
             document.getElementById('footer-monthly').textContent = fmt$(C.total);
 
             // Render category rows
@@ -1249,11 +1609,15 @@
                 { key: 'network',  label: 'Network',          cost: C.network },
                 { key: 'managed',  label: 'Managed Services', cost: C.managed }
             ];
+            if (I.cs) {
+                rows.push({ key: 'content', label: 'Content Services', cost: C.cs });
+                rows.push({ key: 'initial', label: 'Initial Load (one-time, not in monthly total)', cost: C.initial, oneTime: true });
+            }
             resultsTbody.innerHTML = rows.map(r => `
-                <tr class="category-row" data-cat="${r.key}">
+                <tr class="category-row" data-cat="${r.key}" ${r.oneTime ? 'style="color: var(--secondary-color); font-style: italic;"' : ''}>
                     <td>${r.label}</td>
                     <td class="amount">${fmt$(r.cost)}</td>
-                    <td class="amount">${C.total ? ((r.cost / C.total) * 100).toFixed(1) + '%' : '-'}</td>
+                    <td class="amount">${r.oneTime ? 'one-time' : (C.total ? ((r.cost / C.total) * 100).toFixed(1) + '%' : '-')}</td>
                 </tr>
             `).join('');
 
@@ -1270,14 +1634,14 @@
             // ---- Compute ----
             rows.push({ cat: 'Compute', service: P.k8sLabel,                 qty: 1,                                   unit: 'mo',     unitPrice: P.k8sControlPlaneHr * HOURS_PER_MONTH,                  monthly: C.k8s,         note: '' });
             rows.push({ cat: 'Compute', service: `OS master (${P.osMasterLabel})`, qty: 3,                              unit: 'hr×730', unitPrice: P.osMasterHr,                                            monthly: C.osMaster,    note: '' });
-            rows.push({ cat: 'Compute', service: `OS data (${S.osDataInstance.label})`, qty: S.osDataNodes,             unit: 'hr×730', unitPrice: S.osDataInstance.hr,                                     monthly: C.osData,      note: 'Size + count derived from storage: local NVMe at ' + I.osWatermarkPct + '% watermark, remote-backed by S3' });
-            rows.push({ cat: 'Compute', service: `App nodes (${S.appNodeInstance.label})`, qty: S.appNodes,             unit: 'hr×730', unitPrice: S.appNodeInstance.hr,                                    monthly: C.appNode,     note: `Cheapest fit for ${S.appCpuDemand.toFixed(1)} CPU / ${S.appMemDemand.toFixed(1)} GiB (baseline + ${S.numTenants} tenant${S.numTenants > 1 ? 's' : ''} + headroom). Hosts platform services, ArgoCD, Atlantis, Backoffice, Keycloak+PG, Gitea, per-tenant UI/agents/Flink JMs + fs-ca` });
+            rows.push({ cat: 'Compute', service: `OS data (${S.osDataInstance.label})`, qty: S.osDataNodes,             unit: 'hr×730', unitPrice: S.osDataInstance.hr,                                     monthly: C.osData,      note: 'Size + count derived from storage: local NVMe at ' + I.osWatermarkPct + '% watermark, remote-backed by S3' + (I.cs ? `; full text adds ${fmtGB(S.fullTextGB * (1 + I.replicas))} = +${fmt$(C.osDataCsDelta)}/mo vs ${S.osDataNodesNoCs} × ${S.osDataInstanceNoCs.label}` : '') });
+            rows.push({ cat: 'Compute', service: `App nodes (${S.appNodeInstance.label})`, qty: S.appNodes,             unit: 'hr×730', unitPrice: S.appNodeInstance.hr,                                    monthly: C.appNode,     note: `Cheapest fit for ${S.appCpuDemand.toFixed(1)} CPU / ${S.appMemDemand.toFixed(1)} GiB (baseline + ${S.numTenants} tenant${S.numTenants > 1 ? 's' : ''} + headroom). Hosts platform services, ArgoCD, Atlantis, Backoffice, Keycloak+PG, Gitea, per-tenant UI/agents/Flink JMs` + (I.insightAi ? ' + fs-ca' : '') + (I.cs ? `; Content Services adds ${S.appCsCpu.toFixed(1)} CPU / ${S.appCsMem.toFixed(1)} GiB (collectors, classification worker, extraction queue) = +${fmt$(C.appNodeCsDelta)}/mo` : '') });
             rows.push({ cat: 'Compute', service: `Data Ingestor (${P.flinkTmLabel})`, qty: `${S.numTenants} TM×${Math.round(S.ingestorDutyHrsPerDay)} h/day`, unit: 'hr', unitPrice: P.flinkTmHr, monthly: C.ingestor, note: `1 TM per tenant, ${I.flinkDutyPct}% duty cycle each` });
 
             // ---- Storage ----
             rows.push({ cat: 'Storage', service: `OS master ${P.blockLabel}`,      qty: '3 × 10 GiB',                                  unit: 'GB-mo', unitPrice: P.blockGB,  monthly: C.osMasterDisk,  note: '' });
             rows.push({ cat: 'Storage', service: `App-node PVC (Git + Artifact)`,  qty: `${I.gitPvcGB} GiB`,                           unit: 'GB-mo', unitPrice: P.blockGB,  monthly: C.appPvc,        note: 'Self-hosted Git server + artifact registry' });
-            rows.push({ cat: 'Storage', service: `${P.objectLabel} (input + checkpoints + remote store)`, qty: `${fmtGB(S.s3InputGB)}`, unit: 'GB-mo', unitPrice: P.objectGB, monthly: C.objectStorage, note: `Input bucket (90 d lifecycle) + Ingestor checkpoints + OpenSearch remote store (${fmtGB(S.remoteStoreGB)})` });
+            rows.push({ cat: 'Storage', service: `${P.objectLabel} (input + checkpoints + remote store)`, qty: `${fmtGB(S.s3InputGB)}`, unit: 'GB-mo', unitPrice: P.objectGB, monthly: C.objectStorage, note: (I.insightAi ? 'Input bucket (90 d lifecycle) + ' : '') + `Ingestor checkpoints + OpenSearch remote store (${fmtGB(S.remoteStoreGB)}` + (I.cs ? `, of which full text ${fmtGB(S.fullTextGB)}` : '') + ')' });
 
             // ---- Network ----
             rows.push({ cat: 'Network', service: P.lbLabel,                                qty: I.numLbs,                       unit: 'mo',  unitPrice: P.lbMo,        monthly: C.lbs,      note: '' });
@@ -1294,6 +1658,25 @@
             rows.push({ cat: 'Managed', service: P.kmsLabel,                              qty: I.numKmsKeys,                   unit: 'key-mo',    unitPrice: P.kmsKeyMo, monthly: C.kms,      note: '' });
             rows.push({ cat: 'Managed', service: P.logsLabel,                             qty: 1,                              unit: 'mo flat',   unitPrice: P.logs,     monthly: C.logs,     note: 'Flat estimate; volume-based in reality' });
 
+            // ---- Content Services (ongoing) + Initial Load (one-time) ----
+            if (I.cs) {
+                rows.push({ cat: 'Content Services', service: `OCR GPU node (${P.gpuNodeLabel})`, qty: S.gpuNodes, unit: 'hr×730', unitPrice: P.gpuNodeHr, monthly: C.gpu,
+                    note: `Reserved for ${fmtN(S.ocrPagesMo, 0)} OCR pages/month; one node covers ${fmtN(S.pagesPerGpuMonth, 0)} pages/month at ${I.csOcrPagesPerSec} pages/s; minimum 1 node while OCR runs` });
+                rows.push({ cat: 'Content Services', service: `Classification tokens (${I.csClassModel})`, qty: `${fmtTokens(S.classInTokensMo)} in / ${fmtTokens(S.classOutTokensMo)} out`, unit: '1M in', unitPrice: I.csClassInPrice, monthly: C.classification,
+                    note: `${fmtN(S.classDocsMo, 0)} documents/month × (${fmtN(S.classInTokensPerDoc, 0)} input + ${fmtN(S.classOutTokensPerDoc, 0)} output tokens); output at $${I.csClassOutPrice}/1M` });
+                rows.push({ cat: 'Content Services', service: 'Document transfer (NAT data processing)', qty: `${fmtGB(S.transferGBMo)}`, unit: 'GB', unitPrice: P.natGB, monthly: C.csTransfer,
+                    note: `${fmtN(S.ocrDocsMo + S.textDocsMo, 0)} documents/month × ${I.csDocSizeKB} KB fetched for extraction` });
+                rows.push({ cat: 'Content Services', service: 'Already counted in Compute / Storage', qty: '-', unit: '-', unitPrice: 0, monthly: 0,
+                    note: `App nodes +${fmt$(C.appNodeCsDelta)}/mo (${S.appCsCpu.toFixed(1)} CPU / ${S.appCsMem.toFixed(1)} GiB), OS data nodes +${fmt$(C.osDataCsDelta)}/mo (full text ${fmtGB(S.fullTextGB * (1 + I.replicas))}), remote store +${fmt$(C.fullTextRemoteStore)}/mo` });
+
+                rows.push({ cat: 'Initial Load (one-time)', service: `OCR GPU-hours (${P.gpuNodeLabel}, 3-year RI rate)`, qty: `${fmtN(S.ocrGpuHoursInitial, 0)} h`, unit: 'GPU-hr', unitPrice: P.gpuNodeHr * C.riFactor, monthly: 0, oneTime: C.initialOcr,
+                    note: `${fmtN(S.ocrDocs, 0)} documents × ${I.csPagesPerDoc} pages = ${fmtN(S.ocrPages, 0)} pages ÷ ${fmtN(S.pagesPerGpuHour, 0)} pages per GPU-hour; runs on as many nodes as needed` });
+                rows.push({ cat: 'Initial Load (one-time)', service: `Classification tokens (${I.csClassModel})`, qty: `${fmtTokens(S.classInTokens)} in / ${fmtTokens(S.classOutTokens)} out`, unit: '1M in', unitPrice: I.csClassInPrice, monthly: 0, oneTime: C.initialClassification,
+                    note: `${fmtN(S.classDocs, 0)} documents × (${fmtN(S.classInTokensPerDoc, 0)} input + ${fmtN(S.classOutTokensPerDoc, 0)} output tokens); output at $${I.csClassOutPrice}/1M` });
+                rows.push({ cat: 'Initial Load (one-time)', service: 'Document transfer (NAT data processing)', qty: `${fmtGB(S.transferGB)}`, unit: 'GB', unitPrice: P.natGB, monthly: 0, oneTime: C.initialTransfer,
+                    note: `${fmtN(S.ocrDocs + S.textDocs, 0)} documents × ${I.csDocSizeKB} KB fetched for extraction` });
+            }
+
             // ---- 3rd Party (informational) ----
             rows.push({ cat: '3rd Party (excluded)', service: 'Agent service LLM tokens', qty: '-', unit: '-', unitPrice: 0, monthly: 0, note: 'Customer-supplied API key + provider; usage-based, not deployment-size driven' });
 
@@ -1304,27 +1687,54 @@
         function showBreakdown(category) {
             const rows = buildBomRows();
             const filtered = rows.filter(r => r.cat.toLowerCase().startsWith(category.toLowerCase()));
-            const subtotal = filtered.reduce((s, r) => s + r.monthly, 0);
-            const titleMap = { compute: 'Compute Breakdown', storage: 'Storage Breakdown', network: 'Network Breakdown', managed: 'Managed Services Breakdown' };
+            const isInitial = category === 'initial';
+            const amountOf = (r) => isInitial ? (r.oneTime || 0) : r.monthly;
+            const subtotal = filtered.reduce((s, r) => s + amountOf(r), 0);
+            const titleMap = { compute: 'Compute Breakdown', storage: 'Storage Breakdown', network: 'Network Breakdown', managed: 'Managed Services Breakdown', content: 'Content Services Breakdown (ongoing)', initial: 'Initial Load Breakdown (one-time)' };
             document.getElementById('breakdown-title').textContent = titleMap[category] || 'Breakdown';
 
-            const { I, P, S } = lastCalc;
+            const { I, P, S, C } = lastCalc;
+            const tenantCpuLine = I.appTenantCpu - (I.insightAi ? 0 : I.appFsCaCpu) + (I.cs ? I.appCsTenantCpu : 0);
+            const tenantMemLine = I.appTenantMemGiB - (I.insightAi ? 0 : I.appFsCaMemGiB) + (I.cs ? I.appCsTenantMemGiB : 0);
+            const baseCpuLine = I.appBaseCpu + (I.cs ? I.appCsBaseCpu : 0);
+            const baseMemLine = I.appBaseMemGiB + (I.cs ? I.appCsBaseMemGiB : 0);
             const formulaMap = {
                 compute: [
                     `Ingestor = 1 TM per tenant (${P.flinkTmLabel}); ${S.numTenants} × ${(S.ingestorDutyHrsPerDay).toFixed(1)} h/day × 30.44 = ${fmtN(S.ingestorHrsPerMonth, 0)} h/mo (${I.flinkDutyPct}% duty each)`,
-                    `OS data nodes = ceil(${fmtGB(S.provisionedGB)} / ${fmtGB(S.usableOsNvmePerNode)} usable NVMe) = ${S.osDataNodes} × ${S.osDataInstance.label}`,
-                    `App demand = (${I.appBaseCpu} + ${I.appTenantCpu} × ${S.numTenants}) CPU, (${I.appBaseMemGiB} + ${I.appTenantMemGiB} × ${S.numTenants}) GiB, × ${I.appHeadroom} headroom = ${S.appCpuDemand.toFixed(1)} CPU / ${S.appMemDemand.toFixed(1)} GiB`,
-                    `App nodes = cheapest fit = ${S.appNodes} × ${S.appNodeInstance.label} (min ${I.appMinNodes} nodes)`,
-                    `Audit (fs-ca) ingestion runs always-on on application nodes (in per-tenant demand)`
+                    `OS data nodes = ceil(${fmtGB(S.provisionedGB)} / ${fmtGB(S.usableOsNvmePerNode)} usable NVMe) = ${S.osDataNodes} × ${S.osDataInstance.label}` + (I.cs ? ` (without full text: ${S.osDataNodesNoCs} × ${S.osDataInstanceNoCs.label})` : ''),
+                    `App demand = (${baseCpuLine.toFixed(1)} + ${tenantCpuLine.toFixed(1)} × ${S.numTenants}) CPU, (${baseMemLine.toFixed(1)} + ${tenantMemLine.toFixed(1)} × ${S.numTenants}) GiB, × ${I.appHeadroom} headroom = ${S.appCpuDemand.toFixed(1)} CPU / ${S.appMemDemand.toFixed(1)} GiB`,
+                    `App nodes = cheapest fit = ${S.appNodes} × ${S.appNodeInstance.label} (min ${I.appMinNodes} nodes)` + (I.cs ? `; without Content Services: ${S.appNodesNoCs} × ${S.appNodeInstanceNoCs.label}` : ''),
+                    I.insightAi ? `Audit (fs-ca) ingestion runs always-on on application nodes (in per-tenant demand)` : `Content Services only: audit (fs-ca) ingestion share (${I.appFsCaCpu} CPU / ${I.appFsCaMemGiB} GiB per tenant) removed from per-tenant demand`,
+                    ...(I.cs ? [`Content Services adds ${I.appCsBaseCpu} CPU / ${I.appCsBaseMemGiB} GiB baseline (extraction queue / workflow) + ${I.appCsTenantCpu} CPU / ${I.appCsTenantMemGiB} GiB per tenant (collectors, classification worker); OCR GPU node is in the Content Services category`] : [])
                 ],
                 storage: [
                     `fs_md = ${fmtN(S.totalFiles, 0)} files (all tenants) × ${I.mdRecordBytes} B = ${fmtGB(S.fsMdGB)}`,
-                    `Activity = ${fmtN(S.auditRollupPerDay, 0)} events/day × ${I.auditRecordSizeBytes} B × per-tenant retention = ${fmtGB(S.auditGB)}`,
-                    `Folder history (all folders, daily 7 + weekly 4) = ${fmtN(S.folders, 0)} × 11 × ${I.snapRecordBytes} B = ${fmtGB(S.snapFullGB)}`,
-                    `Folder history (monthly × (retention months − 1), ${I.monthlySamplePct}% of folders) = ${fmtGB(S.snapReducedGB)}`,
+                    ...(I.insightAi ? [
+                        `Activity = ${fmtN(S.auditRollupPerDay, 0)} events/day × ${I.auditRecordSizeBytes} B × per-tenant retention = ${fmtGB(S.auditGB)}`,
+                        `Folder history (all folders, daily 7 + weekly 4) = ${fmtN(S.folders, 0)} × 11 × ${I.snapRecordBytes} B = ${fmtGB(S.snapFullGB)}`,
+                        `Folder history (monthly × (retention months − 1), ${I.monthlySamplePct}% of folders) = ${fmtGB(S.snapReducedGB)}`
+                    ] : [`Content Services only: no activity index, no folder history`]),
+                    ...(I.cs ? [`Full text = ${fmtN(S.ocrDocs + S.textDocs, 0)} extracted documents × ${I.csPagesPerDoc} pages × ${I.csTextPerPageKB} KB × ${I.csIndexExpansion} expansion = ${fmtGB(S.fullTextGB)} (stored on the metadata document)`] : []),
                     `Raw primary = ${fmtGB(S.rawDataGB)} → with ${I.replicas} replica(s) = ${fmtGB(S.provisionedGB)}`,
                     `Data nodes = ${S.osDataNodes} × ${S.osDataInstance.label} — smallest size fitting ${fmtGB(S.provisionedGB)} at ${I.osWatermarkPct}% watermark (local NVMe, no EBS)`,
-                    `Object storage ≈ ${fmtGB(S.s3InputGB)} (input 90 d + checkpoints + remote store ${fmtGB(S.remoteStoreGB)})`
+                    `Object storage ≈ ${fmtGB(S.s3InputGB)} (` + (I.insightAi ? 'input 90 d + ' : '') + `checkpoints + remote store ${fmtGB(S.remoteStoreGB)})`
+                ],
+                content: [
+                    `Per-tenant percentages apply to files only (items minus ${I.folderRatioPct}% folders)`,
+                    `OCR pages/month = changed files × OCR % × ${I.csPagesPerDoc} pages = ${fmtN(S.ocrPagesMo, 0)}; GPU nodes = max(1, ceil(${fmtN(S.ocrPagesMo, 0)} / ${fmtN(S.pagesPerGpuMonth, 0)} pages per node-month)) = ${S.gpuNodes}`,
+                    `One GPU node = ${I.csOcrPagesPerSec} pages/s × 3,600 × 730 h = ${fmtN(S.pagesPerGpuMonth, 0)} pages/month; the node is reserved and runs continuously`,
+                    `Text extraction (${fmtN(S.textDocsMo, 0)} documents/month) is CPU work on the collector pods, counted in Compute (app nodes)`,
+                    `Classification per document = ${fmtN(S.textCharsPerDoc, 0)} chars → ${S.classChunks} chunk(s) of ${fmtN(I.csClassChunkChars, 0)} + ${S.classMergeCalls} merge call(s) = ${fmtN(S.classInTokensPerDoc, 0)} input / ${fmtN(S.classOutTokensPerDoc, 0)} output tokens`,
+                    `Classification cost = ${fmtN(S.classDocsMo, 0)} documents/month × tokens × (${I.csClassModel}: $${I.csClassInPrice} in / $${I.csClassOutPrice} out per 1M) = ${fmt$(C.classification)}/mo`,
+                    `Document transfer = ${fmtN(S.ocrDocsMo + S.textDocsMo, 0)} documents × ${I.csDocSizeKB} KB = ${fmtGB(S.transferGBMo)}/month through the NAT Gateway`,
+                    `Full text adds ${fmtGB(S.fullTextGB * (1 + I.replicas))} to OpenSearch (Storage) and ${S.appCsCpu.toFixed(1)} CPU / ${S.appCsMem.toFixed(1)} GiB to the app nodes (Compute): +${fmt$(C.osDataCsDelta + C.appNodeCsDelta + C.fullTextRemoteStore)}/mo already inside those categories`
+                ],
+                initial: [
+                    `One-time processing of the existing corpus; not part of the monthly, annual or 6-year figures`,
+                    `OCR = ${fmtN(S.ocrDocs, 0)} documents × ${I.csPagesPerDoc} pages = ${fmtN(S.ocrPages, 0)} pages ÷ ${fmtN(S.pagesPerGpuHour, 0)} pages per GPU-hour = ${fmtN(S.ocrGpuHoursInitial, 0)} GPU-hours at the 3-year RI rate (${fmt$(P.gpuNodeHr * C.riFactor, 3)}/h); duration depends on how many nodes run in parallel, cost does not`,
+                    `Text extraction of ${fmtN(S.textDocs, 0)} documents is CPU work on the collector pods (no separate charge)`,
+                    `Classification = ${fmtN(S.classDocs, 0)} documents × (${fmtN(S.classInTokensPerDoc, 0)} input + ${fmtN(S.classOutTokensPerDoc, 0)} output tokens) at ${I.csClassModel} list price`,
+                    `Document transfer = ${fmtN(S.ocrDocs + S.textDocs, 0)} documents × ${I.csDocSizeKB} KB = ${fmtGB(S.transferGB)} through the NAT Gateway`
                 ],
                 network: I.az === 3 ? [
                     `Daily writes ≈ md changes + audit rollup + snapshots`,
@@ -1343,7 +1753,7 @@
                 html += '<h3>Sizing Notes</h3><ul>' + formulaMap[category].map(f => `<li>${f}</li>`).join('') + '</ul>';
             }
             html += '<h3>Line Items</h3>';
-            html += '<table class="breakdown-table"><thead><tr><th>Service</th><th class="num">Quantity</th><th class="num">Unit Price</th><th class="num">Monthly</th></tr></thead><tbody>';
+            html += `<table class="breakdown-table"><thead><tr><th>Service</th><th class="num">Quantity</th><th class="num">Unit Price</th><th class="num">${isInitial ? 'One-time' : 'Monthly'}</th></tr></thead><tbody>`;
             filtered.forEach(r => {
                 html += `
                     <tr>
@@ -1353,7 +1763,7 @@
                         </td>
                         <td class="num">${r.qty}</td>
                         <td class="num">${fmt$(r.unitPrice, 4)} / ${r.unit}</td>
-                        <td class="num">${fmt$(r.monthly)}</td>
+                        <td class="num">${fmt$(amountOf(r))}</td>
                     </tr>`;
             });
             html += `<tr><td colspan="3" style="text-align:right; font-weight:700;">Subtotal</td><td class="num" style="font-weight:700;">${fmt$(subtotal)}</td></tr>`;
@@ -1375,6 +1785,7 @@
                 { key: 'osMasterHr',  label: `${P.osMasterLabel} (OS master)`,        unit: '$/hr' },
                 { key: 'flinkTmHr',   label: `${P.flinkTmLabel} (Ingestor node)`,     unit: '$/hr' },
                 { key: 'flinkTmNvmeGB', label: `Ingestor local NVMe / SSD`,           unit: 'GB' },
+                { key: 'gpuNodeHr',   label: `${P.gpuNodeLabel} (OCR GPU node)`,      unit: '$/hr' },
                 { key: 'blockGB',     label: 'Block storage (master disks, PVC)',     unit: '$/GB-mo' },
                 { key: 'objectGB',    label: `${P.objectLabel}`,                       unit: '$/GB-mo' },
                 { key: 'lbMo',        label: `${P.lbLabel} (per LB)`,                  unit: '$/mo' },
@@ -1385,8 +1796,7 @@
                 { key: 'dnsZoneMo',   label: P.dnsLabel,                                unit: '$/mo' },
                 { key: 'secretMo',    label: P.secretsLabel,                            unit: '$/mo' },
                 { key: 'kmsKeyMo',    label: P.kmsLabel,                                unit: '$/mo' },
-                { key: 'ri1yDiscount',label: '1-Year RI Discount (Compute)',            unit: '% (0-1)' },
-                { key: 'ri3yDiscount',label: '3-Year RI Discount (Compute)',            unit: '% (0-1)' }
+                { key: 'ri3yDiscount',label: '3-Year RI Discount (all compute incl. GPU)', unit: '% (0-1)' }
             ];
 
             let html = '<table class="price-table"><thead><tr><th>Item</th><th>Unit</th><th class="num">Default</th><th class="num">Current</th></tr></thead><tbody>';
@@ -1433,29 +1843,39 @@
             const lines = [];
             lines.push(`# CTERA Insight BYOC - Bill of Materials`);
             lines.push(`# Cloud,${cloudLabel}`);
+            lines.push(`# Services,${servicesLabel()}`);
             lines.push(`# Topology,${azLabel}`);
             lines.push(`# Tenants,${S.numTenants}`);
             S.tenantSizings.forEach(t => {
-                lines.push(`# Tenant,"${t.name}",${t.files} files,${t.retentionMonths} months retention`);
+                let line = `# Tenant,"${t.name}",${t.files} files`;
+                if (I.insightAi) line += `,${t.retentionMonths} months retention`;
+                if (I.cs) line += `,OCR ${t.ocrPct}%,text ${t.textPct}%,classification ${t.classPct}%,change ${t.changePct}%/mo,${Math.round(t.ocrPages)} OCR pages,${Math.round(t.textDocs)} text documents,${Math.round(t.classDocs)} classified,${Math.round(t.changedFiles)} changed files/mo`;
+                lines.push(line);
             });
             lines.push(`# Total files,${S.totalFiles}`);
-            lines.push(`# Pricing basis,Monthly uses On-Demand list prices. 1-Year and 3-Year totals include RI/Savings Plan discounts for compute.`);
+            if (I.cs) {
+                lines.push(`# OCR model,self-hosted on ${P.gpuNodeLabel} at ${I.csOcrPagesPerSec} pages/s per node`);
+                lines.push(`# Classification model,${I.csClassModel} at $${I.csClassInPrice} input / $${I.csClassOutPrice} output per 1M tokens`);
+            }
+            lines.push(`# Pricing basis,Monthly uses on-demand list prices. Initial Load, Annual and 6-Year figures assume 3-year Reserved Instance pricing on all compute (${Math.round(P.ri3yDiscount * 100)}% discount); storage, network, managed services and hosted LLM tokens at list. 6 Years = Annual x 6, Initial Load excluded.`);
             lines.push(`# Generated,${new Date().toISOString()}`);
             lines.push('');
-            lines.push(['Category', 'Service', 'Quantity', 'Unit', 'Unit Price (USD)', 'Monthly (USD)', 'Notes'].join(','));
+            lines.push(['Category', 'Service', 'Quantity', 'Unit', 'Unit Price (USD)', 'Monthly (USD)', 'One-time (USD)', 'Notes'].join(','));
             rows.forEach(r => {
                 const csvRow = [
                     r.cat, r.service, String(r.qty), r.unit,
                     r.unitPrice ? r.unitPrice.toFixed(4) : '-',
                     r.monthly ? r.monthly.toFixed(2) : '-',
+                    r.oneTime ? r.oneTime.toFixed(2) : '-',
                     r.note
                 ].map(s => `"${String(s).replace(/"/g, '""')}"`).join(',');
                 lines.push(csvRow);
             });
             lines.push('');
-            lines.push(['', '', '', '', '', 'Monthly Total', `"${C.total.toFixed(2)}"`].join(','));
-            lines.push(['', '', '', '', '', '1-Year Total', `"${C.total1y.toFixed(2)}"`].join(','));
-            lines.push(['', '', '', '', '', '3-Year Total', `"${C.total3y.toFixed(2)}"`].join(','));
+            lines.push(['', '', '', '', '', 'Monthly Total (on-demand)', `"${C.total.toFixed(2)}"`].join(','));
+            if (I.cs) lines.push(['', '', '', '', '', 'Initial Load (one-time, 3-year RI)', `"${C.initial.toFixed(2)}"`].join(','));
+            lines.push(['', '', '', '', '', 'Annual (3-year RI)', `"${C.annual.toFixed(2)}"`].join(','));
+            lines.push(['', '', '', '', '', '6 Years (Annual x 6)', `"${C.sixYears.toFixed(2)}"`].join(','));
 
             const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
             const url = URL.createObjectURL(blob);
@@ -1502,7 +1922,7 @@
             doc.setFontSize(8.5);
             doc.setFont(undefined, 'normal');
             doc.setTextColor(110);
-            doc.text('Generated ' + new Date().toISOString().slice(0,10) + '  \u00b7  Monthly uses On-Demand. 1Y/3Y use RI list prices.', titleX, y + 10);
+            doc.text('Generated ' + new Date().toISOString().slice(0,10) + '  \u00b7  ' + servicesLabel() + '  \u00b7  Monthly uses on-demand; other figures assume 3-year RI on compute.', titleX, y + 10);
             doc.setTextColor(0);
             y += Math.max(logoH + 4, 16);
 
@@ -1546,7 +1966,12 @@
             doc.setFont(undefined, 'normal');
             doc.setFontSize(9);
             doc.setTextColor(0);
-            const p2 = 'This document estimates the steady-state cloud infrastructure cost for a BYOC (Bring Your Own Cloud) Insight deployment \u2014 a dedicated Kubernetes cluster running in your own ' + cloudLabel + ' subscription, fully isolated within your cloud account. As shown in the architecture diagram below, the billed infrastructure consists of the OpenSearch indexing cluster, the data ingestor processing nodes, the platform services, and cloud object storage.';
+            const svcText = {
+                both: 'This estimate covers both services: InsightAI (metadata index, activity index and folder size history) and Content Services (OCR and text extraction of file content, full-text search on the metadata index, and LLM classification of the extracted text).',
+                insightai: 'This estimate covers the InsightAI service: metadata index, activity (audit) index and folder size history.',
+                cs: 'This estimate covers the Content Services service: metadata index plus OCR and text extraction of file content, full-text search on the metadata index, and LLM classification of the extracted text. The activity index and folder size history of InsightAI are not included.'
+            }[I.services];
+            const p2 = 'This document estimates the cloud infrastructure cost for a BYOC (Bring Your Own Cloud) Insight deployment \u2014 a dedicated Kubernetes cluster running in your own ' + cloudLabel + ' subscription, fully isolated within your cloud account. ' + svcText + ' As shown in the architecture diagram below, the billed infrastructure consists of the OpenSearch indexing cluster, the data ingestor processing nodes, the platform services' + (I.cs ? ', the OCR GPU node' : '') + ', and cloud object storage.';
             const p2Lines = doc.splitTextToSize(p2, pw - left * 2);
             p2Lines.forEach(line => { checkPage(5); doc.text(line, left, y); y += 4.5; });
             y += 3;
@@ -1559,15 +1984,22 @@
             doc.text('Tenant Summary', left, y);
             y += 6;
 
-            const tCols = ['Tenant', 'Files', 'Retention', 'Est. index storage'];
-            const tColW = [55, 40, 35, 52];
+            const tCols = ['Tenant', 'Files'];
+            const tColW = [42, 30];
+            if (I.insightAi) { tCols.push('Retention'); tColW.push(22); }
+            if (I.cs) {
+                tCols.push('OCR / Text / Class.', 'Change /mo', 'OCR pages', 'Changed files /mo');
+                tColW.push(30, 18, 24, 26);
+            }
+            tCols.push('Index storage'); tColW.push(I.cs ? 26 : 40);
             const tTotalW = tColW.reduce((a, b) => a + b, 0);
+            const tFont = I.cs ? 7 : 8.5;
 
             doc.setFillColor(235, 237, 255);
             doc.setDrawColor(200);
             doc.setLineWidth(0.2);
             doc.rect(left, y - 4, tTotalW, 6.5, 'FD');
-            doc.setFontSize(8.5);
+            doc.setFontSize(tFont);
             doc.setFont(undefined, 'bold');
             let tx = left;
             tCols.forEach((h, i) => { doc.text(h, tx + 2, y); tx += tColW[i]; });
@@ -1580,12 +2012,10 @@
                 doc.setFillColor(i % 2 === 0 ? 252 : 255, i % 2 === 0 ? 252 : 255, i % 2 === 0 ? 252 : 255);
                 doc.rect(left, y - 4, tTotalW, 6, 'FD');
                 let x = left;
-                const cells = [
-                    String(t.name).slice(0, 30),
-                    fmtN(t.files, 0),
-                    t.retentionMonths === 12 ? '1 year' : t.retentionMonths + ' months',
-                    fmtGB(t.rawDataGB * (1 + I.replicas))
-                ];
+                const cells = [String(t.name).slice(0, I.cs ? 20 : 30), fmtN(t.files, 0)];
+                if (I.insightAi) cells.push(t.retentionMonths === 12 ? '1 year' : t.retentionMonths + ' months');
+                if (I.cs) cells.push(`${t.ocrPct}% / ${t.textPct}% / ${t.classPct}%`, `${t.changePct}%`, fmtN(t.ocrPages, 0), fmtN(t.changedFiles, 0));
+                cells.push(fmtGB(t.rawDataGB * (1 + I.replicas)));
                 cells.forEach((c, ci) => { doc.text(c, x + 2, y); x += tColW[ci]; });
                 y += 6;
             });
@@ -1595,10 +2025,27 @@
             doc.setFillColor(245, 245, 245);
             doc.rect(left, y - 4, tTotalW, 6, 'FD');
             let tx2 = left;
-            const totCells = ['Total (' + S.numTenants + ')', fmtN(S.totalFiles, 0), '', fmtGB(S.provisionedGB)];
+            const totCells = ['Total (' + S.numTenants + ')', fmtN(S.totalFiles, 0)];
+            if (I.insightAi) totCells.push('');
+            if (I.cs) totCells.push('', '', fmtN(S.ocrPages, 0), fmtN(S.changedFiles, 0));
+            totCells.push(fmtGB(S.provisionedGB));
             totCells.forEach((c, ci) => { doc.text(c, tx2 + 2, y); tx2 += tColW[ci]; });
             doc.setFont(undefined, 'normal');
             y += 8;
+
+            if (I.cs) {
+                doc.setFontSize(7.5);
+                doc.setTextColor(90);
+                const derived = 'Content Services volumes derived from the inputs above: ' +
+                    fmtN(S.ocrDocs, 0) + ' OCR documents (' + fmtN(S.ocrPages, 0) + ' pages), ' +
+                    fmtN(S.textDocs, 0) + ' text-based documents and ' + fmtN(S.classDocs, 0) + ' classified documents in the initial load; ' +
+                    'ongoing ' + fmtN(S.changedFiles, 0) + ' changed files per month, giving ' + fmtN(S.ocrPagesMo, 0) + ' OCR pages, ' +
+                    fmtN(S.textDocsMo, 0) + ' text extractions and ' + fmtN(S.classDocsMo, 0) + ' classifications per month. ' +
+                    'Percentages apply to files (items minus the ' + I.folderRatioPct + '% folder share). Extracted text adds ' + fmtGB(S.fullTextGB * (1 + I.replicas)) + ' to the search index.';
+                doc.splitTextToSize(derived, pw - left * 2).forEach(line => { checkPage(5); doc.text(line, left, y); y += 3.8; });
+                doc.setTextColor(0);
+                y += 4;
+            }
 
             // ===== ARCHITECTURE DIAGRAM =====
             if (archImg) {
@@ -1620,17 +2067,23 @@
             doc.setFont(undefined, 'normal');
             doc.setFontSize(9);
             doc.setTextColor(0);
-            doc.text('Resource sizing is derived from two inputs specific to your environment:', left, y);
+            doc.text('Resource sizing is derived from the following inputs specific to your environment:', left, y);
             y += 6;
 
-            // 3-row sizing table
+            // Sizing table
             const tblLeft = left;
             const col1W = 50;
             const col2W = pw - left * 2 - col1W;
             const tblRows = [
-                ['File count',        'Metadata processing capacity and search index size'],
-                ['Retention period',  'Historical data storage (activity index + folder size history)']
+                ['File count',        'Metadata processing capacity and search index size']
             ];
+            if (I.insightAi) tblRows.push(['Retention period',  'Historical data storage (activity index + folder size history)']);
+            if (I.cs) {
+                tblRows.push(['OCR %',            'Scanned documents processed by the OCR model on the GPU node (pages = documents × ' + I.csPagesPerDoc + ')']);
+                tblRows.push(['Text %',           'Text-based documents extracted on CPU; together with OCR, the full-text volume stored in the search index']);
+                tblRows.push(['Classification %', 'Documents whose extracted text is classified by the hosted LLM (' + I.csClassModel + '), priced per token']);
+                tblRows.push(['Change rate',      'Files new or changed per month; drives the ongoing OCR, extraction and classification volumes']);
+            }
 
             // Header row
             doc.setFillColor(235, 237, 255);
@@ -1648,12 +2101,13 @@
             doc.setFont(undefined, 'normal');
             doc.setTextColor(0);
             tblRows.forEach((row, i) => {
-                const rowH = 7;
+                doc.setFontSize(8.5);
+                const wrapped = doc.splitTextToSize(row[1], col2W - 4);
+                const rowH = Math.max(7, wrapped.length * 4 + 3);
+                checkPage(rowH + 2);
                 doc.setFillColor(i % 2 === 0 ? 252 : 255, i % 2 === 0 ? 252 : 255, i % 2 === 0 ? 252 : 255);
                 doc.rect(tblLeft, y - 4, col1W + col2W, rowH, 'FD');
-                doc.setFontSize(8.5);
                 doc.text(row[0], tblLeft + 2, y);
-                const wrapped = doc.splitTextToSize(row[1], col2W - 4);
                 doc.text(wrapped, tblLeft + col1W + 2, y);
                 y += rowH;
             });
@@ -1661,11 +2115,39 @@
 
             doc.setFontSize(8);
             doc.setTextColor(100);
-            const pricingNote = 'Monthly prices are on-demand list prices (AWS us-east-1 / Azure East US). 1-Year and 3-Year totals include Reserved Instance / Savings Plan discounts on compute resources.';
+            const pricingNote = 'Pricing basis: list prices for ' + cloudLabel + '. The Monthly figure uses on-demand prices. Initial Load, Annual and 6-Year figures assume 3-year Reserved Instance pricing on every compute line (OpenSearch masters and data nodes, application nodes, ingestor node' + (I.cs ? ', OCR GPU node' : '') + '); storage, network, managed services' + (I.cs ? ' and hosted LLM tokens' : '') + ' have no reservation and stay at list. 6 Years = Annual × 6' + (I.cs ? ' and does not include the one-time Initial Load.' : '.');
             const pricingLines = doc.splitTextToSize(pricingNote, pw - left * 2);
-            pricingLines.forEach(line => { doc.text(line, left, y); y += 4; });
+            pricingLines.forEach(line => { checkPage(5); doc.text(line, left, y); y += 4; });
             doc.setTextColor(0);
-            y += 5;
+            y += 3;
+
+            if (I.cs) {
+                checkPage(40);
+                doc.setFontSize(11);
+                doc.setFont(undefined, 'bold');
+                doc.setTextColor(54, 52, 53);
+                doc.text('Content Services assumptions', left, y);
+                y += 5.5;
+                doc.setFont(undefined, 'normal');
+                doc.setFontSize(8);
+                doc.setTextColor(0);
+                const assumptions = [
+                    'OCR runs on a self-hosted OCR model on ' + P.gpuNodeLabel + ' at ' + I.csOcrPagesPerSec + ' pages per second per node (' + fmtN(S.pagesPerGpuHour, 0) + ' pages per GPU-hour). Each document is assumed to have ' + I.csPagesPerDoc + ' pages.',
+                    'Initial Load = OCR of the existing corpus billed by the GPU-hour at the 3-year RI rate (' + fmt$(P.gpuNodeHr * C.riFactor, 3) + '/h), plus classification tokens and document transfer. It runs on as many GPU nodes as needed; the number of nodes changes the duration, not the cost.',
+                    'Ongoing OCR = the number of GPU nodes needed for the monthly changed pages, minimum one, reserved and running continuously (' + S.gpuNodes + ' × ' + P.gpuNodeLabel + ' for ' + fmtN(S.ocrPagesMo, 0) + ' pages/month).',
+                    'Text-based documents are extracted on CPU by collector pods on the application nodes (' + I.appCsTenantCpu + ' CPU / ' + I.appCsTenantMemGiB + ' GiB per tenant plus ' + I.appCsBaseCpu + ' CPU / ' + I.appCsBaseMemGiB + ' GiB baseline); this is inside the application node line.',
+                    'Extracted text of ' + I.csTextPerPageKB + ' KB per page is stored on the metadata document with an index expansion factor of ' + I.csIndexExpansion + ', adding ' + fmtGB(S.fullTextGB * (1 + I.replicas)) + ' to the OpenSearch data nodes and remote store.',
+                    'Classification uses the hosted model ' + I.csClassModel + ' at $' + I.csClassInPrice + ' per 1M input tokens and $' + I.csClassOutPrice + ' per 1M output tokens; each document is sent in chunks of ' + fmtN(I.csClassChunkChars, 0) + ' characters (' + fmtN(S.classInTokensPerDoc, 0) + ' input / ' + fmtN(S.classOutTokensPerDoc, 0) + ' output tokens per document). Changing the model is a change of these three settings.',
+                    'Documents are fetched for extraction at ' + I.csDocSizeKB + ' KB each and priced as NAT Gateway data processing.'
+                ];
+                assumptions.forEach(a => {
+                    const lines = doc.splitTextToSize('• ' + a, pw - left * 2 - 2);
+                    checkPage(lines.length * 3.8 + 2);
+                    lines.forEach((line, li) => { doc.text(line, left + (li ? 3 : 0), y); y += 3.8; });
+                    y += 1.2;
+                });
+                y += 3;
+            }
 
             // Force new page for the actual data
             doc.addPage();
@@ -1681,15 +2163,22 @@
             doc.setFontSize(7.5);
             const cfg = [
                 'Cloud: ' + cloudLabel,
+                'Services: ' + servicesLabel(),
                 'Topology: ' + azLabel,
-                'Tenants: ' + S.numTenants + ' (' + fmtN(S.totalFiles, 0) + ' files total)',
-                'Folder history: tiered (daily 7 + weekly 4 all folders, monthly \u00d711 at ' + I.monthlySamplePct + '% sampling)',
-                'Replicas: ' + I.replicas + (I.replicas === 0 ? ' (S3 remote store durability)' : ''),
-                'OS data nodes: ' + S.osDataNodes + ' \u00d7 ' + S.osDataInstance.label + ' (local NVMe, ' + I.osWatermarkPct + '% watermark)',
-                'App nodes: ' + S.appNodes + ' \u00d7 ' + S.appNodeInstance.label + ' (fit for ' + S.appCpuDemand.toFixed(1) + ' CPU / ' + S.appMemDemand.toFixed(1) + ' GiB)',
-                'Data ingestor: 1 TM per tenant \u00d7 ' + P.flinkTmLabel + ' (' + I.flinkDutyPct + '% duty cycle each)',
-                'Object storage (input + checkpoints + remote store): ' + fmtGB(S.s3InputGB)
+                'Tenants: ' + S.numTenants + ' (' + fmtN(S.totalFiles, 0) + ' files total)'
             ];
+            if (I.insightAi) cfg.push('Folder history: tiered (daily 7 + weekly 4 all folders, monthly \u00d711 at ' + I.monthlySamplePct + '% sampling)');
+            cfg.push(
+                'Replicas: ' + I.replicas + (I.replicas === 0 ? ' (S3 remote store durability)' : ''),
+                'OS data nodes: ' + S.osDataNodes + ' \u00d7 ' + S.osDataInstance.label + ' (local NVMe, ' + I.osWatermarkPct + '% watermark' + (I.cs ? ', incl. ' + fmtGB(S.fullTextGB * (1 + I.replicas)) + ' full text' : '') + ')',
+                'App nodes: ' + S.appNodes + ' \u00d7 ' + S.appNodeInstance.label + ' (fit for ' + S.appCpuDemand.toFixed(1) + ' CPU / ' + S.appMemDemand.toFixed(1) + ' GiB' + (I.cs ? ', of which Content Services ' + S.appCsCpu.toFixed(1) + ' CPU / ' + S.appCsMem.toFixed(1) + ' GiB' : '') + ')',
+                'Data ingestor: 1 TM per tenant \u00d7 ' + P.flinkTmLabel + ' (' + I.flinkDutyPct + '% duty cycle each)'
+            );
+            if (I.cs) {
+                cfg.push('OCR GPU nodes (ongoing): ' + S.gpuNodes + ' \u00d7 ' + P.gpuNodeLabel + ' for ' + fmtN(S.ocrPagesMo, 0) + ' pages/month; Initial Load ' + fmtN(S.ocrGpuHoursInitial, 0) + ' GPU-hours for ' + fmtN(S.ocrPages, 0) + ' pages');
+                cfg.push('Classification: ' + I.csClassModel + ' (hosted), ' + fmtN(S.classDocsMo, 0) + ' documents/month ongoing, ' + fmtN(S.classDocs, 0) + ' in the Initial Load');
+            }
+            cfg.push('Object storage (' + (I.insightAi ? 'input + ' : '') + 'checkpoints + remote store): ' + fmtGB(S.s3InputGB));
             cfg.forEach(line => { checkPage(); doc.text(line, left, y); y += 4; });
             y += 2.5;
 
@@ -1701,11 +2190,12 @@
             doc.setFontSize(7.5);
             doc.setFont(undefined, 'normal');
             const summary = [
-                ['Monthly', fmt$(C.total)],
-                ['1 Year',  fmt$(C.total1y)],
-                ['3 Years', fmt$(C.total3y)]
+                ['Monthly (on-demand list price)', fmt$(C.total)]
             ];
-            summary.forEach(([k, v]) => { checkPage(); doc.text(k, left, y); doc.text(v, left + 80, y, { align: 'right' }); y += 4; });
+            if (I.cs) summary.push(['Initial Load (one-time, 3-year RI)', fmt$(C.initial)]);
+            summary.push(['Annual, ongoing (3-year RI on compute)', fmt$(C.annual)]);
+            summary.push(['6 Years (Annual \u00d7 6)', fmt$(C.sixYears)]);
+            summary.forEach(([k, v]) => { checkPage(); doc.text(k, left, y); doc.text(v, left + 95, y, { align: 'right' }); y += 4; });
             y += 2.5;
 
             // ===== BILL OF MATERIALS =====
@@ -1719,10 +2209,11 @@
             const colWidths  = [85, 20, 38, 25];
             const totalWidth = colWidths.reduce((a, b) => a + b, 0);
 
-            const drawHeaders = () => {
+            const drawHeaders = (lastHeader = 'Monthly') => {
                 doc.setFont(undefined, 'bold');
                 let x = left;
                 colHeaders.forEach((h, i) => {
+                    if (i === 3) h = lastHeader;
                     if (i >= 1) doc.text(h, x + colWidths[i] - 1, y, { align: 'right' });
                     else doc.text(h, x, y);
                     x += colWidths[i];
@@ -1739,12 +2230,13 @@
             rows.forEach(r => { (grouped[r.cat] = grouped[r.cat] || []).push(r); });
 
             Object.keys(grouped).forEach(cat => {
+                const oneTimeCat = cat.startsWith('Initial Load');
                 checkPage(15);
                 doc.setFont(undefined, 'bold');
                 doc.setFontSize(8.5);
                 doc.text(cat, left, y); y += 4;
                 doc.setFontSize(6.5);
-                drawHeaders();
+                drawHeaders(oneTimeCat ? 'One-time' : 'Monthly');
 
                 grouped[cat].forEach(r => {
                     checkPage(8);
@@ -1753,10 +2245,11 @@
                         s = String(s);
                         return s.length > max ? s.slice(0, max - 1) + '\u2026' : s;
                     };
+                    const amount = oneTimeCat ? r.oneTime : r.monthly;
                     doc.text(truncate(r.service, 55), x, y); x += colWidths[0];
-                    doc.text(truncate(String(r.qty), 12), x + colWidths[1] - 1, y, { align: 'right' }); x += colWidths[1];
+                    doc.text(truncate(String(r.qty), 18), x + colWidths[1] - 1, y, { align: 'right' }); x += colWidths[1];
                     doc.text(truncate(fmt$(r.unitPrice, 4) + '/' + r.unit, 22), x + colWidths[2] - 1, y, { align: 'right' }); x += colWidths[2];
-                    doc.text(r.monthly ? fmt$(r.monthly) : '-', x + colWidths[3] - 1, y, { align: 'right' });
+                    doc.text(amount ? fmt$(amount) : '-', x + colWidths[3] - 1, y, { align: 'right' });
                     y += 3.5;
                     if (r.note) {
                         doc.setTextColor(120);
@@ -1776,8 +2269,20 @@
             doc.line(left, y, left + totalWidth, y); y += 4;
             doc.setFont(undefined, 'bold');
             doc.setFontSize(9);
-            doc.text('Monthly Total', left, y);
+            doc.text('Monthly Total (on-demand)', left, y);
             doc.text(fmt$(C.total), left + totalWidth, y, { align: 'right' });
+            y += 5;
+            doc.setFontSize(8);
+            if (I.cs) {
+                doc.text('Initial Load (one-time, 3-year RI)', left, y);
+                doc.text(fmt$(C.initial), left + totalWidth, y, { align: 'right' });
+                y += 4.5;
+            }
+            doc.text('Annual, ongoing (3-year RI on compute)', left, y);
+            doc.text(fmt$(C.annual), left + totalWidth, y, { align: 'right' });
+            y += 4.5;
+            doc.text('6 Years (Annual × 6)', left, y);
+            doc.text(fmt$(C.sixYears), left + totalWidth, y, { align: 'right' });
             y += 8;
 
             doc.setFont(undefined, 'normal');
