@@ -154,7 +154,7 @@ speaks standard OpenID Connect and expects:</p>
 <tr>
 <td>Redirect URI</td>
 <td>
-<code>https://&lt;admin-host&gt;/dex/callback</code>, registered exactly</td>
+<code>https://&lt;admin host&gt;/dex/callback</code>, registered exactly</td>
 </tr>
 <tr>
 <td>Scopes requested</td>
@@ -229,7 +229,7 @@ network and <code>route/nat</code> reaches Okta through a NAT gateway; with
 <tbody>
 <tr>
 <td>Platform admin hostname</td>
-<td>The FQDN your administrators will use to reach the platform, agreed with your CTERA installer. Appears below as <code>&lt;admin-host&gt;</code>.</td>
+<td>The FQDN your administrators will use to reach the platform, agreed with your CTERA installer. Appears below as <code>&lt;admin host&gt;</code>.</td>
 </tr>
 <tr>
 <td>Platform administrators</td>
@@ -250,7 +250,7 @@ Application</strong>. Next.</li>
 Token</strong>. Leave every other grant cleared.</li>
 <li>
 <strong>Sign-in redirect URIs:</strong> remove the example and enter
-<code>https://&lt;admin-host&gt;/dex/callback</code> — exactly, with your admin hostname.
+<code>https://&lt;admin host&gt;/dex/callback</code> — exactly, with your admin hostname.
 <strong>Sign-out redirect URIs:</strong> remove the example; none is needed.</li>
 <li>
 <strong>Assignments:</strong> choose <strong>Limit access to selected groups</strong> and leave the
@@ -291,7 +291,7 @@ Assign to Groups.</strong></li>
 required by the form and used by nothing). Save.</li>
 </ul>
 <p>On the server's <strong>Settings</strong> tab, note the <strong>Issuer</strong> — for example
-<code>https://&lt;organization&gt;.okta.com/oauth2/aus1a2b3c4d5e6f7g8h9</code>. This is the
+<code>https://&lt;org&gt;.okta.com/oauth2/aus1a2b3c4d5e6f7g8h9</code>. This is the
 issuer URL the installer needs. If your organization uses a custom domain,
 the Issuer setting decides which address appears there; use the address the
 Settings tab shows, exactly.</p>
@@ -487,7 +487,7 @@ configuration. The client secret is passed separately, stored in your
 secrets manager, and is not retained on the installation host.</p>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Where the call comes from</h2><a id="platform-where-the-call-comes-from" class="anchor" aria-label="Permalink: Where the call comes from" href="#platform-where-the-call-comes-from"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>The sign-on service reaches <code>https://&lt;organization&gt;.okta.com</code> (or your
+<p>The sign-on service reaches <code>https://&lt;org&gt;.okta.com</code> (or your
 custom domain) on port 443 from the cluster. What Okta and your firewall
 see depends on the route chosen at build time (the identity-provider route
 of <code>cteraops init</code>):</p>
@@ -596,7 +596,7 @@ with Okta's published file for your cell.</li>
 </tr>
 <tr>
 <td>The platform's check cannot read the OpenID configuration</td>
-<td>The issuer is the organization's (<code>https://&lt;organization&gt;.okta.com</code>) instead of the authorization server's, or the cluster has no route to Okta</td>
+<td>The issuer is the organization's (<code>https://&lt;org&gt;.okta.com</code>) instead of the authorization server's, or the cluster has no route to Okta</td>
 <td>Use the Issuer from Step 4; check the identity-provider route</td>
 </tr>
 <tr>
@@ -712,8 +712,8 @@ connected to the same Active Directory.</p>
 </thead>
 <tbody>
 <tr>
-<td>File search address</td>
-<td>The address your users open for file search, agreed with your CTERA installer. Appears below as <code>https://&lt;file-search-host&gt;/</code>.</td>
+<td>Redirect and sign-out addresses</td>
+<td>One sign-in application per Content Services tenant. Your CTERA installer gives you both addresses for the tenant: the redirect address <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/auth/callback</code> and the sign-out address <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/</code>.</td>
 </tr>
 <tr>
 <td>Search users</td>
@@ -733,11 +733,12 @@ connected to the same Active Directory.</p>
 <strong>Grant type:</strong> keep <strong>Authorization Code</strong> and select <strong>Refresh
 Token</strong>. Leave <strong>Implicit (hybrid)</strong> cleared.<figure class="step-shot"><a href="/okta-installation/images/cs-1-grant-types.jpg" target="_blank"><img src="/okta-installation/images/cs-1-grant-types.jpg" alt="Okta application General tab, grant types"></a><figcaption>Lab example. Grant type: Authorization Code and Refresh Token.</figcaption></figure></li>
 <li>
-<strong>Sign-in redirect URIs:</strong> remove the example and enter
-<code>https://&lt;file-search-host&gt;/</code> exactly, with the trailing slash.
-<strong>Sign-out redirect URIs:</strong> the same address.<figure class="step-shot"><a href="/okta-installation/images/cs-1-redirect-uris.jpg" target="_blank"><img src="/okta-installation/images/cs-1-redirect-uris.jpg" alt="Okta application redirect URIs"></a><figcaption>Lab example. Sign-in and sign-out redirect URIs, with the trailing slash.</figcaption></figure></li>
+<strong>Sign-in redirect URIs:</strong> remove the example and enter the redirect
+address <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/auth/callback</code> exactly.
+<strong>Sign-out redirect URIs:</strong> the sign-out address
+<code>https://&lt;user host&gt;/&lt;tenant&gt;/search/</code>, with the trailing slash.</li><figure class="step-shot"><a href="/okta-installation/images/cs-1-redirect-uris.jpg" target="_blank"><img src="/okta-installation/images/cs-1-redirect-uris.jpg" alt="Okta application redirect URIs"></a><figcaption>Lab example. Where the redirect and sign-out addresses go. The lab application uses its own test address; enter the two addresses your CTERA installer gives you, as written above.</figcaption></figure>
 <li>
-<strong>Trusted Origins:</strong> enter <code>https://&lt;file-search-host&gt;</code> as the base URI,
+<strong>Trusted Origins:</strong> enter <code>https://&lt;user host&gt;</code> as the base URI,
 so the browser may call Okta from that page.</li>
 <li>
 <strong>Assignments:</strong> choose <strong>Limit access to selected groups</strong> and select
@@ -749,7 +750,7 @@ reads <strong>Disabled</strong>: leave it so, or the assignments in item 7 canno
 made.<figure class="step-shot"><a href="/okta-installation/images/cs-1-client-credentials.jpg" target="_blank"><img src="/okta-installation/images/cs-1-client-credentials.jpg" alt="Okta application Client Credentials"></a><figcaption>Lab example. Client ID; Client authentication None; PKCE required.</figcaption></figure><figure class="step-shot"><a href="/okta-installation/images/cs-1-federation-broker.jpg" target="_blank"><img src="/okta-installation/images/cs-1-federation-broker.jpg" alt="Okta application Federation Broker Mode disabled"></a><figcaption>Lab example. Federation Broker Mode: Disabled.</figcaption></figure></li>
 </ol>
 <p>Check <strong>Security → API → Trusted Origins</strong>: an entry for
-<code>https://&lt;file-search-host&gt;</code> exists with <strong>CORS</strong> ticked. Add it there if
+<code>https://&lt;user host&gt;</code> exists with <strong>CORS</strong> ticked. Add it there if
 the application form did not.</p>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Step 2 — Bring the user's SID into the Okta profile</h2><a id="filesearch-step-2--bring-the-users-sid-into-the-okta-profile" class="anchor" aria-label="Permalink: Step 2 — Bring the user's SID into the Okta profile" href="#filesearch-step-2--bring-the-users-sid-into-the-okta-profile"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
@@ -869,7 +870,7 @@ returns names.</li>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Step 4 — Note the issuer</h2><a id="filesearch-step-4--note-the-issuer" class="anchor" aria-label="Permalink: Step 4 — Note the issuer" href="#filesearch-step-4--note-the-issuer"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>The token's issuer is your Okta organization's own address, for example
-<code>https://&lt;organization&gt;.okta.com</code>, with no <code>/oauth2/...</code> path. If your
+<code>https://&lt;org&gt;.okta.com</code>, with no <code>/oauth2/...</code> path. If your
 organization uses a custom domain, open
 <code>https://&lt;your Okta address&gt;/.well-known/openid-configuration</code> in a browser
 and use the <code>issuer</code> value it shows, exactly.</p><figure class="step-shot"><a href="/okta-installation/images/cs-4-issuer.jpg" target="_blank"><img src="/okta-installation/images/cs-4-issuer.jpg" alt="Okta openid-configuration showing the issuer"></a><figcaption>Lab example. <code>/.well-known/openid-configuration</code> of the organization: the <code>issuer</code> value.</figcaption></figure>
@@ -881,12 +882,12 @@ for it: the preview applies to custom authorization servers only, and it
 shows values a real sign-in does not produce.</p>
 <p>On a Windows machine, save the script below as <code>verify-token.ps1</code> and run
 it in PowerShell:</p>
-<div class="highlight highlight-source-powershell"><pre>.\verify<span class="pl-k">-</span>token.ps1 <span class="pl-k">-</span>Org https:<span class="pl-k">//</span><span class="pl-k">&lt;</span>organization<span class="pl-k">&gt;</span>.<span class="pl-c1">okta.com</span> <span class="pl-k">-</span>ClientId <span class="pl-k">&lt;</span>client id<span class="pl-k">&gt;</span> <span class="pl-k">-</span>RedirectUri https:<span class="pl-k">//</span><span class="pl-k">&lt;</span>file<span class="pl-k">-</span><span class="pl-c1">search-host</span><span class="pl-k">&gt;</span><span class="pl-k">/</span></pre></div>
+<div class="highlight highlight-source-powershell"><pre>.\verify<span class="pl-k">-</span>token.ps1 <span class="pl-k">-</span>Org https:<span class="pl-k">//</span><span class="pl-k">&lt;</span>org<span class="pl-k">&gt;</span>.<span class="pl-c1">okta.com</span> <span class="pl-k">-</span>ClientId <span class="pl-k">&lt;</span>client id<span class="pl-k">&gt;</span> <span class="pl-k">-</span>RedirectUri https:<span class="pl-k">//</span><span class="pl-k">&lt;</span>user host<span class="pl-k">&gt;</span><span class="pl-k">/</span><span class="pl-k">&lt;</span>tenant<span class="pl-k">&gt;</span><span class="pl-k">/</span>search<span class="pl-k">/</span>auth<span class="pl-k">/</span>callback</pre></div>
 <p>It prints a sign-in address. Open that address in a <strong>private</strong>
 (Incognito / InPrivate) browser window and sign in as an AD-sourced user
 who is in a nested AD group. A window already signed in to Okta as someone
-else signs in as that person instead. When file search is not running yet,
-the browser then shows that the file search address cannot be reached:
+else signs in as that person instead. When Content Services is not running yet,
+the browser then shows that the redirect address cannot be reached:
 that is expected. Copy the address from the address bar, paste it into
 PowerShell within a minute (the sign-in code it holds expires), and press
 Enter.</p>
@@ -894,9 +895,9 @@ Enter.</p>
 <span class="pl-c"><span class="pl-c">#</span> prints the claims of the ID token Okta issues. Windows PowerShell 5.1 or</span>
 <span class="pl-c"><span class="pl-c">#</span> later; no modules.</span>
 <span class="pl-k">param</span>(
-    [<span class="pl-c1">Parameter</span>(<span class="pl-v">Mandatory</span>)] [<span class="pl-k">string</span>] <span class="pl-smi">$Org</span><span class="pl-k">,</span>        <span class="pl-c"><span class="pl-c">#</span> https://&lt;organization&gt;.okta.com</span>
+    [<span class="pl-c1">Parameter</span>(<span class="pl-v">Mandatory</span>)] [<span class="pl-k">string</span>] <span class="pl-smi">$Org</span><span class="pl-k">,</span>        <span class="pl-c"><span class="pl-c">#</span> https://&lt;org&gt;.okta.com</span>
     [<span class="pl-c1">Parameter</span>(<span class="pl-v">Mandatory</span>)] [<span class="pl-k">string</span>] <span class="pl-smi">$ClientId</span><span class="pl-k">,</span>   <span class="pl-c"><span class="pl-c">#</span> the application's Client ID</span>
-    [<span class="pl-c1">Parameter</span>(<span class="pl-v">Mandatory</span>)] [<span class="pl-k">string</span>] <span class="pl-smi">$RedirectUri</span><span class="pl-k">,</span> <span class="pl-c"><span class="pl-c">#</span> https://&lt;file-search-host&gt;/</span>
+    [<span class="pl-c1">Parameter</span>(<span class="pl-v">Mandatory</span>)] [<span class="pl-k">string</span>] <span class="pl-smi">$RedirectUri</span><span class="pl-k">,</span> <span class="pl-c"><span class="pl-c">#</span> https://&lt;user host&gt;/&lt;tenant&gt;/search/auth/callback</span>
     [<span class="pl-k">string</span>] <span class="pl-smi">$Scope</span> <span class="pl-k">=</span> <span class="pl-s"><span class="pl-pds">'</span>openid profile email offline_access groups<span class="pl-pds">'</span></span>
 )
 <span class="pl-c1">$ErrorActionPreference</span> <span class="pl-k">=</span> <span class="pl-s"><span class="pl-pds">'</span>Stop<span class="pl-pds">'</span></span>
@@ -1112,8 +1113,8 @@ user's domain groups in <code>whoami /groups</code> are the ones <code>groups</c
 <td>No</td>
 </tr>
 <tr>
-<td>File search address</td>
-<td>Step 1, the redirect URI</td>
+<td>Redirect address</td>
+<td>Step 1, Sign-in redirect URIs</td>
 <td>No</td>
 </tr>
 </tbody>
@@ -1144,8 +1145,8 @@ Engine, it reaches search within 24 hours, from the CTERA Portal.</li>
 be inside Okta's group import scope, or its members do not get the
 access it grants in search.</li>
 <li>
-<strong>Address changes.</strong> If the file search address changes, the redirect
-URI and the trusted origin in Step 1 change with it.</li>
+<strong>Address changes.</strong> If the user host changes, the redirect and
+sign-out addresses and the trusted origin in Step 1 change with it.</li>
 </ul>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Troubleshooting</h2><a id="filesearch-troubleshooting" class="anchor" aria-label="Permalink: Troubleshooting" href="#filesearch-troubleshooting"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
@@ -1170,12 +1171,12 @@ URI and the trusted origin in Step 1 change with it.</li>
 </tr>
 <tr>
 <td>Sign-in returns to file search and fails there with a network or CORS error in the browser</td>
-<td>No trusted origin for the file search address</td>
+<td>No trusted origin for the user host</td>
 <td>Step 1, Trusted Origins</td>
 </tr>
 <tr>
 <td>Sign-in fails with a redirect error</td>
-<td>The redirect URI does not match the file search address exactly</td>
+<td>The sign-in redirect URI does not match the redirect address exactly</td>
 <td>Step 1</td>
 </tr>
 <tr>
