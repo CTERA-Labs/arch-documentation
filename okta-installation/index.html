@@ -74,6 +74,8 @@
   blockquote { margin: 0; padding: 0 16px; color: var(--muted); border-left: 4px solid var(--border); }
   figure { margin: 16px 0 24px; }
   figure img { max-width: 100%; border: 1px solid var(--border); border-radius: 8px; display: block; }
+  figure.step-shot img { max-width: min(100%, 720px); }
+  li figure.step-shot { margin: 10px 0 14px; }
   figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
   .pl-k { color: #cf222e; } .pl-s, .pl-pds { color: #0a3069; } .pl-c { color: #59636e; font-style: italic; }
   .pl-v, .pl-smi { color: #953800; } .pl-en { color: #8250df; } .pl-c1 { color: #0550ae; }
@@ -729,22 +731,22 @@ connected to the same Active Directory.</p>
 <strong>App integration name:</strong> <code>CTERA file search</code> (any name).</li>
 <li>
 <strong>Grant type:</strong> keep <strong>Authorization Code</strong> and select <strong>Refresh
-Token</strong>. Leave <strong>Implicit (hybrid)</strong> cleared.</li>
+Token</strong>. Leave <strong>Implicit (hybrid)</strong> cleared.<figure class="step-shot"><a href="/okta-installation/images/cs-1-grant-types.jpg" target="_blank"><img src="/okta-installation/images/cs-1-grant-types.jpg" alt="Okta application General tab, grant types"></a><figcaption>Lab example. Grant type: Authorization Code and Refresh Token.</figcaption></figure></li>
 <li>
 <strong>Sign-in redirect URIs:</strong> remove the example and enter
 <code>https://&lt;file-search-host&gt;/</code> exactly, with the trailing slash.
-<strong>Sign-out redirect URIs:</strong> the same address.</li>
+<strong>Sign-out redirect URIs:</strong> the same address.<figure class="step-shot"><a href="/okta-installation/images/cs-1-redirect-uris.jpg" target="_blank"><img src="/okta-installation/images/cs-1-redirect-uris.jpg" alt="Okta application redirect URIs"></a><figcaption>Lab example. Sign-in and sign-out redirect URIs, with the trailing slash.</figcaption></figure></li>
 <li>
 <strong>Trusted Origins:</strong> enter <code>https://&lt;file-search-host&gt;</code> as the base URI,
 so the browser may call Okta from that page.</li>
 <li>
 <strong>Assignments:</strong> choose <strong>Limit access to selected groups</strong> and select
-the search users' groups. Save.</li>
+the search users' groups. Save.<figure class="step-shot"><a href="/okta-installation/images/cs-1-assignments.jpg" target="_blank"><img src="/okta-installation/images/cs-1-assignments.jpg" alt="Okta application Assignments tab"></a><figcaption>Lab example. Assignments tab. The lab assigns two test users; assign your search users' groups.</figcaption></figure></li>
 <li>On the <strong>General</strong> tab, note the <strong>Client ID</strong>. Client authentication
 reads <strong>None</strong>, with <strong>Proof Key for Code Exchange (PKCE)</strong> required:
 leave it so. There is no client secret. <strong>Federation Broker Mode</strong>
 reads <strong>Disabled</strong>: leave it so, or the assignments in item 7 cannot be
-made.</li>
+made.<figure class="step-shot"><a href="/okta-installation/images/cs-1-client-credentials.jpg" target="_blank"><img src="/okta-installation/images/cs-1-client-credentials.jpg" alt="Okta application Client Credentials"></a><figcaption>Lab example. Client ID; Client authentication None; PKCE required.</figcaption></figure><figure class="step-shot"><a href="/okta-installation/images/cs-1-federation-broker.jpg" target="_blank"><img src="/okta-installation/images/cs-1-federation-broker.jpg" alt="Okta application Federation Broker Mode disabled"></a><figcaption>Lab example. Federation Broker Mode: Disabled.</figcaption></figure></li>
 </ol>
 <p>Check <strong>Security → API → Trusted Origins</strong>: an entry for
 <code>https://&lt;file-search-host&gt;</code> exists with <strong>CORS</strong> ticked. Add it there if
@@ -778,7 +780,7 @@ attribute of the Okta user.</p>
 </tr>
 </tbody>
 </table>
-<p>Save.</p>
+<p>Save.</p><figure class="step-shot"><a href="/okta-installation/images/cs-2-profile-attribute.jpg" target="_blank"><img src="/okta-installation/images/cs-2-profile-attribute.jpg" alt="Okta Profile Editor with the adObjectSid attribute"></a><figcaption>Lab example. Profile Editor, User (default): the custom attribute <code>adObjectSid</code>.</figcaption></figure>
 </li>
 <li>
 <p><strong>Directory → Profile Editor →</strong> your Active Directory integration
@@ -787,7 +789,7 @@ attribute of the Okta user.</p>
 <li>
 <p>Find <code>adObjectSid</code> on the Okta side and set its source to
 <code>appuser.objectSid</code>. Choose <strong>Apply mapping on user create and update</strong>.
-Save, and apply the update to existing users when asked.</p>
+Save, and apply the update to existing users when asked.</p><figure class="step-shot"><a href="/okta-installation/images/cs-2-ad-mapping.jpg" target="_blank"><img src="/okta-installation/images/cs-2-ad-mapping.jpg" alt="Okta AD mapping objectSid to adObjectSid"></a><figcaption>Lab example. Active Directory to Okta User mapping: <code>appuser.objectSid</code> to <code>adObjectSid</code>, on create and update.</figcaption></figure>
 </li>
 <li>
 <p>Run an import (<strong>Directory → Directory Integrations →</strong> your Active
@@ -812,7 +814,7 @@ server.</p>
 </li>
 <li>
 <p>In <strong>Token claims</strong>, expand <strong>Show legacy configuration</strong>. Under
-<strong>Group Claims</strong>, choose <strong>Edit</strong>.</p>
+<strong>Group Claims</strong>, choose <strong>Edit</strong>.</p><figure class="step-shot"><a href="/okta-installation/images/cs-3-show-legacy.jpg" target="_blank"><img src="/okta-installation/images/cs-3-show-legacy.jpg" alt="Okta Sign On tab, Token claims, Show legacy configuration"></a><figcaption>Lab example. Sign On tab, Token claims: expand <strong>Show legacy configuration</strong>.</figcaption></figure><figure class="step-shot"><a href="/okta-installation/images/cs-3-group-claims-edit.jpg" target="_blank"><img src="/okta-installation/images/cs-3-group-claims-edit.jpg" alt="Okta Group Claims edit form"></a><figcaption>Lab example. Group Claims in edit mode: type Expression, name <code>groups</code>, the expression in the second box.</figcaption></figure>
 </li>
 <li>
 <p><strong>Groups claim type:</strong> <strong>Expression</strong>.</p>
@@ -827,7 +829,7 @@ on one line:</p>
 <p>Save.</p>
 </li>
 </ol>
-<p>On a <strong>Classic Engine</strong> organization, use this expression instead:</p>
+<figure class="step-shot"><a href="/okta-installation/images/1-app-groups-claim.jpg" target="_blank"><img src="/okta-installation/images/1-app-groups-claim.jpg" alt="Okta Group Claims saved, type Expression, name groups"></a><figcaption>Lab example. Group Claims after Save.</figcaption></figure><p>On a <strong>Classic Engine</strong> organization, use this expression instead:</p>
 <pre><code>Arrays.flatten('user:' + user.adObjectSid, 'groups:over-limit')
 </code></pre>
 <p>What the expression does:</p>
@@ -863,14 +865,14 @@ only in the application's own groups claim.</li>
 Okta returns an empty value for each group.</li>
 <li>The <strong>Filter</strong> claim type matches only groups created in Okta, and
 returns names.</li>
-</ul>
+</ul><figure class="step-shot"><a href="/okta-installation/images/0-custom-server-groups-claim-error.png" target="_blank"><img src="/okta-installation/images/0-custom-server-groups-claim-error.png" alt="Okta 400 error: the groups user claim could not be evaluated"></a><figcaption>What the same expression does on a custom authorization server claim, at a real sign-in.</figcaption></figure>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Step 4 — Note the issuer</h2><a id="filesearch-step-4--note-the-issuer" class="anchor" aria-label="Permalink: Step 4 — Note the issuer" href="#filesearch-step-4--note-the-issuer"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>The token's issuer is your Okta organization's own address, for example
 <code>https://&lt;organization&gt;.okta.com</code>, with no <code>/oauth2/...</code> path. If your
 organization uses a custom domain, open
 <code>https://&lt;your Okta address&gt;/.well-known/openid-configuration</code> in a browser
-and use the <code>issuer</code> value it shows, exactly.</p>
+and use the <code>issuer</code> value it shows, exactly.</p><figure class="step-shot"><a href="/okta-installation/images/cs-4-issuer.jpg" target="_blank"><img src="/okta-installation/images/cs-4-issuer.jpg" alt="Okta openid-configuration showing the issuer"></a><figcaption>Lab example. <code>/.well-known/openid-configuration</code> of the organization: the <code>issuer</code> value.</figcaption></figure>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Step 5 — Verify before handing over</h2><a id="filesearch-step-5--verify-before-handing-over" class="anchor" aria-label="Permalink: Step 5 — Verify before handing over" href="#filesearch-step-5--verify-before-handing-over"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>This confirms the configuration with a real sign-in, while it is still easy
