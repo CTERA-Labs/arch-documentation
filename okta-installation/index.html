@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Okta installation notes - CTERA platform and file search</title>
+<title>Okta installation notes - CTERA platform and Content Services</title>
 <style>
   :root {
     --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
@@ -98,16 +98,16 @@
 <div class="layout">
   <nav class="toc">
     <h2>Okta installation notes</h2>
-    <div class="updated">CTERA platform and Content Services file search</div>
-    <ol><li><a href="#part-platform">Part 1 - Platform administration sign-on</a><div class="toc-sub">Configuring Okta for CTERA platform administration</div><ol><li><a href="#platform-what-the-platform-expects-from-any-identity-provider">What the platform expects from any identity provider</a></li><li><a href="#platform-what-this-configures--and-what-ctera-can-see">What this configures — and what CTERA can see</a></li><li><a href="#platform-before-you-begin">Before you begin</a></li><li><a href="#platform-step-1--create-the-application">Step 1 — Create the application</a></li><li><a href="#platform-step-2--create-the-two-platform-groups">Step 2 — Create the two platform groups</a></li><li><a href="#platform-step-3--assign-the-application">Step 3 — Assign the application</a></li><li><a href="#platform-step-4--choose-the-authorization-server">Step 4 — Choose the authorization server</a></li><li><a href="#platform-step-5--add-the-roles-claim">Step 5 — Add the roles claim</a></li><li><a href="#platform-step-6--allow-the-application-on-the-server">Step 6 — Allow the application on the server</a></li><li><a href="#platform-step-7--verify-before-handing-over">Step 7 — Verify before handing over</a></li><li><a href="#platform-what-to-send-to-your-ctera-installer">What to send to your CTERA installer</a></li><li><a href="#platform-where-the-call-comes-from">Where the call comes from</a></li><li><a href="#platform-what-the-platform-checks-during-installation">What the platform checks during installation</a></li><li><a href="#platform-ongoing-obligations">Ongoing obligations</a></li><li><a href="#platform-troubleshooting">Troubleshooting</a></li></ol></li><li><a href="#part-filesearch">Part 2 - Content Services file search</a><div class="toc-sub">Configuring Okta for CTERA Content Services file search</div><ol><li><a href="#filesearch-how-search-uses-the-sign-in-token">How search uses the sign-in token</a></li><li><a href="#filesearch-what-this-configures-and-what-ctera-can-see">What this configures, and what CTERA can see</a></li><li><a href="#filesearch-before-you-begin">Before you begin</a></li><li><a href="#filesearch-step-1--create-the-application">Step 1 — Create the application</a></li><li><a href="#filesearch-step-2--bring-the-users-sid-into-the-okta-profile">Step 2 — Bring the user&#x27;s SID into the Okta profile</a></li><li><a href="#filesearch-step-3--add-the-groups-claim-to-the-application">Step 3 — Add the groups claim to the application</a></li><li><a href="#filesearch-step-4--note-the-issuer">Step 4 — Note the issuer</a></li><li><a href="#filesearch-step-5--verify-before-handing-over">Step 5 — Verify before handing over</a></li><li><a href="#filesearch-what-to-send-to-your-ctera-installer">What to send to your CTERA installer</a></li><li><a href="#filesearch-ongoing-obligations">Ongoing obligations</a></li><li><a href="#filesearch-troubleshooting">Troubleshooting</a></li></ol></li><li><a href="#part-lab">Part 3 - Lab evidence</a><ol><li><a href="#lab-error">The error on a custom authorization server</a></li><li><a href="#lab-claim">The application's groups claim</a></li><li><a href="#lab-tokens">The ID tokens it produces</a></li></ol></li></ol>
+    <div class="updated">CTERA platform and Content Services</div>
+    <ol><li><a href="#part-platform">Part 1 - Platform administration sign-on</a><div class="toc-sub">Configuring Okta for CTERA platform administration</div><ol><li><a href="#platform-what-the-platform-expects-from-any-identity-provider">What the platform expects from any identity provider</a></li><li><a href="#platform-what-this-configures--and-what-ctera-can-see">What this configures — and what CTERA can see</a></li><li><a href="#platform-before-you-begin">Before you begin</a></li><li><a href="#platform-step-1--create-the-application">Step 1 — Create the application</a></li><li><a href="#platform-step-2--create-the-two-platform-groups">Step 2 — Create the two platform groups</a></li><li><a href="#platform-step-3--assign-the-application">Step 3 — Assign the application</a></li><li><a href="#platform-step-4--choose-the-authorization-server">Step 4 — Choose the authorization server</a></li><li><a href="#platform-step-5--add-the-roles-claim">Step 5 — Add the roles claim</a></li><li><a href="#platform-step-6--allow-the-application-on-the-server">Step 6 — Allow the application on the server</a></li><li><a href="#platform-step-7--verify-before-handing-over">Step 7 — Verify before handing over</a></li><li><a href="#platform-what-to-send-to-the-operator">What to send to the operator</a></li><li><a href="#platform-where-the-call-comes-from">Where the call comes from</a></li><li><a href="#platform-what-the-platform-checks-during-installation">What the platform checks during installation</a></li><li><a href="#platform-ongoing-obligations">Ongoing obligations</a></li><li><a href="#platform-troubleshooting">Troubleshooting</a></li></ol></li><li><a href="#part-filesearch">Part 2 - Content Services</a><div class="toc-sub">Configuring Okta for CTERA Content Services</div><ol><li><a href="#filesearch-how-content-services-uses-the-sign-in-token">How Content Services uses the sign-in token</a></li><li><a href="#filesearch-what-this-configures-and-what-ctera-can-see">What this configures, and what CTERA can see</a></li><li><a href="#filesearch-before-you-begin">Before you begin</a></li><li><a href="#filesearch-step-1--create-the-application">Step 1 — Create the application</a></li><li><a href="#filesearch-step-2--bring-the-users-sid-into-the-okta-profile">Step 2 — Bring the user&#x27;s SID into the Okta profile</a></li><li><a href="#filesearch-step-3--add-the-groups-claim-to-the-application">Step 3 — Add the groups claim to the application</a></li><li><a href="#filesearch-step-4--note-the-issuer">Step 4 — Note the issuer</a></li><li><a href="#filesearch-step-5--verify-before-handing-over">Step 5 — Verify before handing over</a></li><li><a href="#filesearch-what-to-send-to-the-operator">What to send to the operator</a></li><li><a href="#filesearch-ongoing-obligations">Ongoing obligations</a></li><li><a href="#filesearch-troubleshooting">Troubleshooting</a></li></ol></li><li><a href="#part-lab">Part 3 - Lab evidence</a><ol><li><a href="#lab-error">The error on a custom authorization server</a></li><li><a href="#lab-claim">The application's groups claim</a></li><li><a href="#lab-tokens">The ID tokens it produces</a></li></ol></li></ol>
   </nav>
   <main>
     <div class="intro">
       <h1>Okta installation notes</h1>
       <p>Everything an Okta administrator configures for a CTERA site, on one page:
       <a href="#part-platform">platform administration sign-on</a>,
-      <a href="#part-filesearch">Content Services file search</a>, and the
-      <a href="#part-lab">lab evidence</a> behind the file search configuration.</p>
+      <a href="#part-filesearch">Content Services sign-in</a>, and the
+      <a href="#part-lab">lab evidence</a> behind the Content Services configuration.</p>
       <p>Code blocks have a <strong>Copy</strong> button; click any inline value, such as
       <code>adObjectSid</code>, to copy it.</p>
     </div>
@@ -117,7 +117,7 @@ CTERA platform with Okta as the identity provider: creating the sign-on
 application, the two platform groups, and the claim that carries each
 administrator's platform role.</p>
 <p>The work is done once, in the Okta Admin Console, and takes about twenty
-minutes. It produces three values the CTERA installer needs, plus, when the
+minutes. It produces three values the operator needs, plus, when the
 cluster reaches Okta through the build-created route, Okta's address ranges
 for your organization.</p>
 <p><strong>Access to the installation host and the cluster is not part of this
@@ -169,7 +169,7 @@ speaks standard OpenID Connect and expects:</p>
 <tr>
 <td>
 <code>roles</code> claim</td>
-<td>The user's platform role values, <code>platform-admin</code> or <code>platform-viewer</code> (or the names you choose, recorded with your installer), present in the ID token without any other scope</td>
+<td>The user's platform role values, <code>platform-admin</code> or <code>platform-viewer</code> (or the names you choose, recorded with the operator), present in the ID token without any other scope</td>
 </tr>
 <tr>
 <td><code>prompt=login</code></td>
@@ -186,7 +186,7 @@ Your administrators sign in with their normal Okta accounts; the platform
 holds no passwords for them and applies no password or MFA policy of its
 own — Okta's sign-on policies apply as for any other application.</p>
 <p>Authorization uses <strong>two Okta groups</strong>, <code>platform-admin</code> and
-<code>platform-viewer</code> (the names are yours to choose — tell your installer if
+<code>platform-viewer</code> (the names are yours to choose — tell the operator if
 you change them). A claim named <code>roles</code> on a custom authorization server
 puts the platform group a person belongs to, and only that group, in the
 sign-in token.</p>
@@ -210,7 +210,7 @@ asks for.</p>
 <p><strong>Usernames.</strong> The platform reads each person's email from
 <code>preferred_username</code>, which Okta fills with the Okta username. Okta
 usernames are email addresses by default; if your organization changed that,
-tell your installer before you start.</p>
+tell the operator before you start.</p>
 <p><strong>Network.</strong> The platform's sign-on service calls your Okta organization
 from the cluster, and your Okta organization or your firewall may restrict
 who may call it. Decide before the install which address that call comes
@@ -228,8 +228,8 @@ network and <code>route/nat</code> reaches Okta through a NAT gateway; with
 </thead>
 <tbody>
 <tr>
-<td>Platform admin hostname</td>
-<td>The FQDN your administrators will use to reach the platform, agreed with your CTERA installer. Appears below as <code>&lt;admin host&gt;</code>.</td>
+<td>Admin host</td>
+<td>The host name your administrators use to reach the platform, given by the operator. Appears below as <code>&lt;admin host&gt;</code>.</td>
 </tr>
 <tr>
 <td>Platform administrators</td>
@@ -258,7 +258,7 @@ list empty for now (Step 3 assigns the groups). Save.</li>
 <li>On the <strong>General</strong> tab, under <strong>Client Credentials</strong>, note the <strong>Client
 ID</strong>. Client authentication is <strong>Client secret</strong>; copy the secret from
 <strong>Client Secrets</strong>. Store it in your secrets vault; it is sent to the
-installer separately (see "What to send").</li>
+operator separately (see "What to send").</li>
 </ol>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">Step 2 — Create the two platform groups</h2><a id="platform-step-2--create-the-two-platform-groups" class="anchor" aria-label="Permalink: Step 2 — Create the two platform groups" href="#platform-step-2--create-the-two-platform-groups"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
@@ -292,7 +292,7 @@ required by the form and used by nothing). Save.</li>
 </ul>
 <p>On the server's <strong>Settings</strong> tab, note the <strong>Issuer</strong> — for example
 <code>https://&lt;org&gt;.okta.com/oauth2/aus1a2b3c4d5e6f7g8h9</code>. This is the
-issuer URL the installer needs. If your organization uses a custom domain,
+issuer URL the operator needs. If your organization uses a custom domain,
 the Issuer setting decides which address appears there; use the address the
 Settings tab shows, exactly.</p>
 <hr>
@@ -434,7 +434,7 @@ no CTERA software.</p>
 filter) and the person's group membership (Step 2). If the preview names a
 policy error, check Step 6.</p>
 <hr>
-<div class="markdown-heading"><h2 class="heading-element">What to send to your CTERA installer</h2><a id="platform-what-to-send-to-your-ctera-installer" class="anchor" aria-label="Permalink: What to send to your CTERA installer" href="#platform-what-to-send-to-your-ctera-installer"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<div class="markdown-heading"><h2 class="heading-element">What to send to the operator</h2><a id="platform-what-to-send-to-the-operator" class="anchor" aria-label="Permalink: What to send to the operator" href="#platform-what-to-send-to-the-operator"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <table>
 <thead>
 <tr>
@@ -520,7 +520,7 @@ of <code>cteraops init</code>):</p>
 </table>
 <p>Okta Gov and Okta for Defense organizations (<code>okta-gov.com</code>,
 <code>okta.mil</code>) publish their own ranges; use the file for your cell. The
-installer's account check fails an issuer that is the Okta organization's
+operator's account check (<code>cteraops check-account</code>) fails an issuer that is the Okta organization's
 address instead of the authorization server's (Step 4), before anything is
 built.</p>
 <p>Okta's own ranges (the destination side) are in the file named in "What to
@@ -607,25 +607,25 @@ with Okta's published file for your cell.</li>
 </tr>
 </tbody>
 </table>
-</div></section><section class="part" id="part-filesearch"><div class="part-tag">Part 2</div><div class="markdown-body"><div class="markdown-heading"><h1 class="heading-element">Configuring Okta for CTERA Content Services file search</h1><a id="filesearch-configuring-okta-for-ctera-content-services-file-search" class="anchor" aria-label="Permalink: Configuring Okta for CTERA Content Services file search" href="#filesearch-configuring-okta-for-ctera-content-services-file-search"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+</div></section><section class="part" id="part-filesearch"><div class="part-tag">Part 2</div><div class="markdown-body"><div class="markdown-heading"><h1 class="heading-element">Configuring Okta for CTERA Content Services</h1><a id="filesearch-configuring-okta-for-ctera-content-services" class="anchor" aria-label="Permalink: Configuring Okta for CTERA Content Services" href="#filesearch-configuring-okta-for-ctera-content-services"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>This guide covers the Okta configuration that lets your users sign in to
-CTERA Content Services file search, and lets search show each user only the
+CTERA Content Services, and lets Content Services show each user only the
 files they are allowed to open.</p>
 <p>The work is done once, in the Okta Admin Console, and takes about twenty
-minutes. It produces three values the CTERA installer needs. No client
+minutes. It produces the values the operator needs. No client
 secret is created, and no authorization server is created or changed.</p>
 <p><strong>This is a separate application from platform administration.</strong> Sign-in of
 the people who administer the platform is configured in
 <a href="#part-platform"><code>okta-config-guide.md</code></a>. The two applications share nothing: different
 users, different claims, different redirect address, different issuer.</p>
 <hr>
-<div class="markdown-heading"><h2 class="heading-element">How search uses the sign-in token</h2><a id="filesearch-how-search-uses-the-sign-in-token" class="anchor" aria-label="Permalink: How search uses the sign-in token" href="#filesearch-how-search-uses-the-sign-in-token"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<div class="markdown-heading"><h2 class="heading-element">How Content Services uses the sign-in token</h2><a id="filesearch-how-content-services-uses-the-sign-in-token" class="anchor" aria-label="Permalink: How Content Services uses the sign-in token" href="#filesearch-how-content-services-uses-the-sign-in-token"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>File access on a CTERA Portal follows Active Directory: Windows ACLs on the
 files, and share rules that name AD users and groups. Both identify people
 and groups by <strong>SID</strong>, the Active Directory security identifier
 (<code>S-1-5-21-...</code>).</p>
 <p>When a user signs in, Okta issues a sign-in token (an OpenID Connect ID
-token, a signed JWT). File search reads two claims from it:</p>
+token, a signed JWT). The tenant's sign-in service reads two claims from it:</p>
 <table>
 <thead>
 <tr>
@@ -657,10 +657,10 @@ user in more, <code>groups</code> carries the user's SID and the marker
   <span class="pl-s"><span class="pl-pds">"</span>user:S-1-5-21-3750786886-990843894-3377336549-1103<span class="pl-pds">"</span></span>,
   <span class="pl-s"><span class="pl-pds">"</span>groups:over-limit<span class="pl-pds">"</span></span>
 ]</pre></div>
-<p>File search then reads that user's group SIDs from the CTERA Portal,
+<p>The tenant's sign-in service then reads that user's group SIDs from your Portal,
 through the Portal's own Active Directory connection (Portal 8.4 or
 later), and keeps them for up to 24 hours. Every other user's group
-membership reaches search when their token renews.</p>
+membership reaches Content Services when their token renews.</p>
 <p>The user's SID is always present. <strong>Without it</strong>, sign-in is refused for
 any user who has no account on the CTERA Portal.</p>
 <hr>
@@ -713,11 +713,11 @@ connected to the same Active Directory.</p>
 <tbody>
 <tr>
 <td>Redirect and sign-out addresses</td>
-<td>One sign-in application per Content Services tenant. Your CTERA installer gives you both addresses for the tenant: the redirect address <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/auth/callback</code> and the sign-out address <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/</code>.</td>
+<td>One sign-in application per Content Services tenant. The operator gives you both addresses for the tenant: the redirect address <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/auth/callback</code> and the sign-out address <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/</code>.</td>
 </tr>
 <tr>
-<td>Search users</td>
-<td>The Okta group, or groups, whose members may use file search.</td>
+<td>Content Services users</td>
+<td>The Okta group, or groups, whose members may sign in to Content Services.</td>
 </tr>
 </tbody>
 </table>
@@ -728,7 +728,7 @@ connected to the same Active Directory.</p>
 <li>Sign-in method: <strong>OIDC - OpenID Connect</strong>. Application type:
 <strong>Single-Page Application</strong>. Next.</li>
 <li>
-<strong>App integration name:</strong> <code>CTERA file search</code> (any name).</li>
+<strong>App integration name:</strong> <code>CTERA Content Services</code> (any name).</li>
 <li>
 <strong>Grant type:</strong> keep <strong>Authorization Code</strong> and select <strong>Refresh
 Token</strong>. Leave <strong>Implicit (hybrid)</strong> cleared.<figure class="step-shot"><a href="/okta-installation/images/cs-1-grant-types.jpg" target="_blank"><img src="/okta-installation/images/cs-1-grant-types.jpg" alt="Okta application General tab, grant types"></a><figcaption>Lab example. Grant type: Authorization Code and Refresh Token.</figcaption></figure></li>
@@ -736,13 +736,13 @@ Token</strong>. Leave <strong>Implicit (hybrid)</strong> cleared.<figure class="
 <strong>Sign-in redirect URIs:</strong> remove the example and enter the redirect
 address <code>https://&lt;user host&gt;/&lt;tenant&gt;/search/auth/callback</code> exactly.
 <strong>Sign-out redirect URIs:</strong> the sign-out address
-<code>https://&lt;user host&gt;/&lt;tenant&gt;/search/</code>, with the trailing slash.</li><figure class="step-shot"><a href="/okta-installation/images/cs-1-redirect-uris.jpg" target="_blank"><img src="/okta-installation/images/cs-1-redirect-uris.jpg" alt="Okta application redirect URIs"></a><figcaption>Lab example. Where the redirect and sign-out addresses go. The lab application uses its own test address; enter the two addresses your CTERA installer gives you, as written above.</figcaption></figure>
+<code>https://&lt;user host&gt;/&lt;tenant&gt;/search/</code>, with the trailing slash.</li><figure class="step-shot"><a href="/okta-installation/images/cs-1-redirect-uris.jpg" target="_blank"><img src="/okta-installation/images/cs-1-redirect-uris.jpg" alt="Okta application redirect URIs"></a><figcaption>Lab example. Where the redirect and sign-out addresses go. The lab application uses its own test address; enter the two addresses the operator gives you, as written above.</figcaption></figure>
 <li>
 <strong>Trusted Origins:</strong> enter <code>https://&lt;user host&gt;</code> as the base URI,
 so the browser may call Okta from that page.</li>
 <li>
 <strong>Assignments:</strong> choose <strong>Limit access to selected groups</strong> and select
-the search users' groups. Save.<figure class="step-shot"><a href="/okta-installation/images/cs-1-assignments.jpg" target="_blank"><img src="/okta-installation/images/cs-1-assignments.jpg" alt="Okta application Assignments tab"></a><figcaption>Lab example. Assignments tab. The lab assigns two test users; assign your search users' groups.</figcaption></figure></li>
+the Content Services users' groups. Save.<figure class="step-shot"><a href="/okta-installation/images/cs-1-assignments.jpg" target="_blank"><img src="/okta-installation/images/cs-1-assignments.jpg" alt="Okta application Assignments tab"></a><figcaption>Lab example. Assignments tab. The lab assigns two test users; assign your Content Services users' groups.</figcaption></figure></li>
 <li>On the <strong>General</strong> tab, note the <strong>Client ID</strong>. Client authentication
 reads <strong>None</strong>, with <strong>Proof Key for Code Exchange (PKCE)</strong> required:
 leave it so. There is no client secret. <strong>Federation Broker Mode</strong>
@@ -811,7 +811,7 @@ pick <code>objectSid</code> from the attributes Okta reads from your directory.<
 server.</p>
 <ol>
 <li>
-<p>Open the <code>CTERA file search</code> application, <strong>Sign On</strong> tab.</p>
+<p>Open the <code>CTERA Content Services</code> application, <strong>Sign On</strong> tab.</p>
 </li>
 <li>
 <p>In <strong>Token claims</strong>, expand <strong>Show legacy configuration</strong>. Under
@@ -844,7 +844,7 @@ left out. <code>.![id]</code> turns that list into the groups' Okta ids.</li>
 the Active Directory SID of each of those groups, as text.</li>
 <li>
 <code>'user:' + user.adObjectSid</code> is the user's own SID from Step 2, marked so
-file search can tell it from the group SIDs. <code>Arrays.flatten</code> puts it
+the tenant's sign-in service can tell it from the group SIDs. <code>Arrays.flatten</code> puts it
 first in the list.</li>
 <li>Nested groups are included because Okta has already made the user a
 member of each parent group at import (see "Before you begin").</li>
@@ -852,7 +852,7 @@ member of each parent group at import (see "Before you begin").</li>
 <strong>A user in more than 200 groups.</strong> <code>getFilteredGroups</code> returns at most
 as many values as its limit and drops the rest without any sign. The
 test in front of it prevents that: for such a user, <code>groups</code> carries the
-user's SID and <code>groups:over-limit</code>, and file search reads the user's
+user's SID and <code>groups:over-limit</code>, and the tenant's sign-in service reads the user's
 group SIDs from the CTERA Portal. Keep the two <code>200</code>s equal.</li>
 </ul>
 <p>Use the expression exactly as written, here on the application:</p>
@@ -891,7 +891,7 @@ the browser then shows that the redirect address cannot be reached:
 that is expected. Copy the address from the address bar, paste it into
 PowerShell within a minute (the sign-in code it holds expires), and press
 Enter.</p>
-<div class="highlight highlight-source-powershell"><pre><span class="pl-c"><span class="pl-c">#</span> Signs one user in to the CTERA file search application through Okta and</span>
+<div class="highlight highlight-source-powershell"><pre><span class="pl-c"><span class="pl-c">#</span> Signs one user in to the CTERA Content Services application through Okta and</span>
 <span class="pl-c"><span class="pl-c">#</span> prints the claims of the ID token Okta issues. Windows PowerShell 5.1 or</span>
 <span class="pl-c"><span class="pl-c">#</span> later; no modules.</span>
 <span class="pl-k">param</span>(
@@ -928,8 +928,8 @@ Enter.</p>
 <span class="pl-c1">Write-Output</span> <span class="pl-smi">$url</span>
 <span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span><span class="pl-pds">'</span></span>
 <span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span>Sign in as the user to check. Use a private window: a window already<span class="pl-pds">'</span></span>
-<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span>signed in to Okta as someone else signs in as that person. If file<span class="pl-pds">'</span></span>
-<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span>search is not running yet, the browser then shows that its address<span class="pl-pds">'</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span>signed in to Okta as someone else signs in as that person. If Content<span class="pl-pds">'</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span>Services is not running yet, the browser then shows that its address<span class="pl-pds">'</span></span>
 <span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span>cannot be reached: that is expected.<span class="pl-pds">'</span></span>
 <span class="pl-smi">$back</span> <span class="pl-k">=</span> <span class="pl-c1">Read-Host</span> <span class="pl-s"><span class="pl-pds">'</span>Paste the full address from the browser address bar<span class="pl-pds">'</span></span>
 
@@ -1069,13 +1069,13 @@ user's domain groups in <code>whoami /groups</code> are the ones <code>groups</c
 <code>over the limit</code> is <code>True</code>
 </td>
 <td>The user is in more than 200 imported groups</td>
-<td>Nothing to change: file search reads this user's groups from the CTERA Portal</td>
+<td>Nothing to change: the tenant's sign-in service reads this user's groups from your Portal</td>
 </tr>
 <tr>
 <td>
 <code>groups</code> holds empty values among the SIDs</td>
 <td>The user is in a group imported from another directory or application</td>
-<td>Nothing to change: file search ignores values that are not SIDs</td>
+<td>Nothing to change: the tenant's sign-in service ignores values that are not SIDs</td>
 </tr>
 <tr>
 <td>A parent group's SID is missing</td>
@@ -1092,7 +1092,7 @@ user's domain groups in <code>whoami /groups</code> are the ones <code>groups</c
 </tbody>
 </table>
 <hr>
-<div class="markdown-heading"><h2 class="heading-element">What to send to your CTERA installer</h2><a id="filesearch-what-to-send-to-your-ctera-installer" class="anchor" aria-label="Permalink: What to send to your CTERA installer" href="#filesearch-what-to-send-to-your-ctera-installer"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<div class="markdown-heading"><h2 class="heading-element">What to send to the operator</h2><a id="filesearch-what-to-send-to-the-operator" class="anchor" aria-label="Permalink: What to send to the operator" href="#filesearch-what-to-send-to-the-operator"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <table>
 <thead>
 <tr>
@@ -1121,8 +1121,8 @@ user's domain groups in <code>whoami /groups</code> are the ones <code>groups</c
 </table>
 <p>There is no secret to send.</p>
 <p><strong>Network.</strong> The user's browser reaches Okta through your own network, as
-for any other application. The file search services inside the cluster
-read your Okta organization's public OpenID configuration and signing keys
+for any other application. The tenant's sign-in service inside the cluster
+reads your Okta organization's public OpenID configuration and signing keys
 (<code>/.well-known/openid-configuration</code> and <code>/oauth2/v1/keys</code> at the issuer
 address), so the cluster needs the same route to Okta that
 <a href="#part-platform"><code>okta-config-guide.md</code></a> describes ("Okta's address ranges"). Nothing else
@@ -1133,17 +1133,17 @@ is called at Okta.</p>
 <li>
 <strong>Access reviews.</strong> Who may sign in follows the groups assigned to the
 application in Step 1. What each person sees follows Active Directory:
-file ACLs and Portal share rules. There is no separate list inside file
-search.</li>
+file ACLs and Portal share rules. There is no separate list inside Content
+Services.</li>
 <li>
-<strong>Group changes.</strong> A change in AD group membership reaches search after
+<strong>Group changes.</strong> A change in AD group membership reaches Content Services after
 Okta's next import and the next token renewal, about an hour after the
 import. For a user in more than 200 imported groups, or on Classic
-Engine, it reaches search within 24 hours, from the CTERA Portal.</li>
+Engine, it reaches Content Services within 24 hours, from your Portal.</li>
 <li>
 <strong>Import scope.</strong> A new AD group used in a file ACL or a share rule must
 be inside Okta's group import scope, or its members do not get the
-access it grants in search.</li>
+access it grants in Content Services.</li>
 <li>
 <strong>Address changes.</strong> If the user host changes, the redirect and
 sign-out addresses and the trusted origin in Step 1 change with it.</li>
@@ -1170,7 +1170,7 @@ sign-out addresses and the trusted origin in Step 1 change with it.</li>
 <td>Step 3; check with Step 5</td>
 </tr>
 <tr>
-<td>Sign-in returns to file search and fails there with a network or CORS error in the browser</td>
+<td>Sign-in returns to Content Services and fails there with a network or CORS error in the browser</td>
 <td>No trusted origin for the user host</td>
 <td>Step 1, Trusted Origins</td>
 </tr>
