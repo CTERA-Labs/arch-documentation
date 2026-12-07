@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Okta installation notes - CTERA platform and file search</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --panel: #f6f8fa; --accent: #0969da; --tag: #ddf4ff; --tag-fg: #0550ae;
+    --code-bg: #f6f8fa; --ok: #1a7f37;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --border: #3d444d;
+      --panel: #151b23; --accent: #4493f8; --tag: #12263f; --tag-fg: #79c0ff;
+      --code-bg: #151b23; --ok: #3fb950;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
+  nav.toc { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 24px 18px;
+    border-right: 1px solid var(--border); background: var(--panel); font-size: 14px; }
+  nav.toc h2 { font-size: 15px; margin: 0 0 4px; }
+  nav.toc .updated { color: var(--muted); font-size: 12px; margin-bottom: 16px; }
+  nav.toc > ol { list-style: none; padding: 0; margin: 0; }
+  nav.toc > ol > li { margin-bottom: 18px; }
+  nav.toc > ol > li > a { font-weight: 600; }
+  nav.toc .toc-sub { color: var(--muted); font-size: 12px; margin: 2px 0 4px; }
+  nav.toc ol ol { padding-left: 16px; margin: 4px 0 0; }
+  nav.toc ol ol li { margin: 3px 0; }
+  main { padding: 32px 48px 80px; max-width: 1100px; }
+  .intro { padding: 16px 20px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--panel); margin-bottom: 32px; }
+  .intro h1 { margin: 0 0 8px; font-size: 28px; }
+  .intro p { margin: 6px 0; }
+  section.part { margin-bottom: 64px; }
+  .part-tag { display: inline-block; background: var(--tag); color: var(--tag-fg);
+    font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 12px; margin-bottom: 8px; }
+  .markdown-heading { position: relative; }
+  .markdown-heading .anchor { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+  h1, h2, h3 { line-height: 1.25; }
+  section.part h1 { font-size: 30px; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-top: 0; }
+  section.part h2 { font-size: 22px; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 36px; }
+  section.part h3 { font-size: 18px; margin-top: 28px; }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
+  table { border-collapse: collapse; display: block; overflow-x: auto; margin: 12px 0 16px; }
+  th, td { border: 1px solid var(--border); padding: 6px 12px; vertical-align: top; text-align: left; }
+  th { background: var(--panel); }
+  tr:nth-child(2n) td { background: color-mix(in srgb, var(--panel) 50%, transparent); }
+  code { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    font-size: 85%; background: var(--code-bg); padding: 2px 5px; border-radius: 4px;
+    border: 1px solid var(--border); overflow-wrap: anywhere; }
+  .code-wrap { position: relative; margin: 12px 0 16px; }
+  pre { margin: 0; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto; font-size: 13.5px; line-height: 1.5;
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; }
+  pre code { background: none; border: 0; padding: 0; font-size: inherit; overflow-wrap: normal; }
+  .highlight { margin: 0; }
+  .copy-btn { position: absolute; top: 8px; right: 8px; font-size: 12px; padding: 4px 10px;
+    border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--fg);
+    cursor: pointer; opacity: .85; }
+  .copy-btn:hover { opacity: 1; border-color: var(--accent); }
+  .copy-btn.done { color: var(--ok); border-color: var(--ok); }
+  code.copyable { cursor: copy; }
+  code.copyable:hover { border-color: var(--accent); }
+  code.copied { border-color: var(--ok); color: var(--ok); }
+  code.copied::after { content: " copied"; font-family: -apple-system, "Segoe UI", sans-serif; font-size: 11px; }
+  blockquote { margin: 0; padding: 0 16px; color: var(--muted); border-left: 4px solid var(--border); }
+  figure { margin: 16px 0 24px; }
+  figure img { max-width: 100%; border: 1px solid var(--border); border-radius: 8px; display: block; }
+  figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .pl-k { color: #cf222e; } .pl-s, .pl-pds { color: #0a3069; } .pl-c { color: #59636e; font-style: italic; }
+  .pl-v, .pl-smi { color: #953800; } .pl-en { color: #8250df; } .pl-c1 { color: #0550ae; }
+  @media (prefers-color-scheme: dark) {
+    .pl-k { color: #ff7b72; } .pl-s, .pl-pds { color: #a5d6ff; } .pl-c { color: #9198a1; }
+    .pl-v, .pl-smi { color: #ffa657; } .pl-en { color: #d2a8ff; } .pl-c1 { color: #79c0ff; }
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+    main { padding: 20px 16px 60px; }
+  }
+  @media print {
+    nav.toc, .copy-btn { display: none; }
+    .layout { display: block; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc">
+    <h2>Okta installation notes</h2>
+    <div class="updated">CTERA platform and Content Services file search</div>
+    <ol><li><a href="#part-platform">Part 1 - Platform administration sign-on</a><div class="toc-sub">Configuring Okta for CTERA platform administration</div><ol><li><a href="#platform-what-the-platform-expects-from-any-identity-provider">What the platform expects from any identity provider</a></li><li><a href="#platform-what-this-configures--and-what-ctera-can-see">What this configures — and what CTERA can see</a></li><li><a href="#platform-before-you-begin">Before you begin</a></li><li><a href="#platform-step-1--create-the-application">Step 1 — Create the application</a></li><li><a href="#platform-step-2--create-the-two-platform-groups">Step 2 — Create the two platform groups</a></li><li><a href="#platform-step-3--assign-the-application">Step 3 — Assign the application</a></li><li><a href="#platform-step-4--choose-the-authorization-server">Step 4 — Choose the authorization server</a></li><li><a href="#platform-step-5--add-the-roles-claim">Step 5 — Add the roles claim</a></li><li><a href="#platform-step-6--allow-the-application-on-the-server">Step 6 — Allow the application on the server</a></li><li><a href="#platform-step-7--verify-before-handing-over">Step 7 — Verify before handing over</a></li><li><a href="#platform-what-to-send-to-your-ctera-installer">What to send to your CTERA installer</a></li><li><a href="#platform-where-the-call-comes-from">Where the call comes from</a></li><li><a href="#platform-what-the-platform-checks-during-installation">What the platform checks during installation</a></li><li><a href="#platform-ongoing-obligations">Ongoing obligations</a></li><li><a href="#platform-troubleshooting">Troubleshooting</a></li></ol></li><li><a href="#part-filesearch">Part 2 - Content Services file search</a><div class="toc-sub">Configuring Okta for CTERA Content Services file search</div><ol><li><a href="#filesearch-how-search-uses-the-sign-in-token">How search uses the sign-in token</a></li><li><a href="#filesearch-what-this-configures-and-what-ctera-can-see">What this configures, and what CTERA can see</a></li><li><a href="#filesearch-before-you-begin">Before you begin</a></li><li><a href="#filesearch-step-1--create-the-application">Step 1 — Create the application</a></li><li><a href="#filesearch-step-2--bring-the-users-sid-into-the-okta-profile">Step 2 — Bring the user&#x27;s SID into the Okta profile</a></li><li><a href="#filesearch-step-3--add-the-groups-claim-to-the-application">Step 3 — Add the groups claim to the application</a></li><li><a href="#filesearch-step-4--note-the-issuer">Step 4 — Note the issuer</a></li><li><a href="#filesearch-step-5--verify-before-handing-over">Step 5 — Verify before handing over</a></li><li><a href="#filesearch-what-to-send-to-your-ctera-installer">What to send to your CTERA installer</a></li><li><a href="#filesearch-ongoing-obligations">Ongoing obligations</a></li><li><a href="#filesearch-troubleshooting">Troubleshooting</a></li></ol></li><li><a href="#part-lab">Part 3 - Lab evidence</a><ol><li><a href="#lab-error">The error on a custom authorization server</a></li><li><a href="#lab-claim">The application's groups claim</a></li><li><a href="#lab-tokens">The ID tokens it produces</a></li></ol></li></ol>
+  </nav>
+  <main>
+    <div class="intro">
+      <h1>Okta installation notes</h1>
+      <p>Everything an Okta administrator configures for a CTERA site, on one page:
+      <a href="#part-platform">platform administration sign-on</a>,
+      <a href="#part-filesearch">Content Services file search</a>, and the
+      <a href="#part-lab">lab evidence</a> behind the file search configuration.</p>
+      <p>Code blocks have a <strong>Copy</strong> button; click any inline value, such as
+      <code>adObjectSid</code>, to copy it.</p>
+    </div>
+    <section class="part" id="part-platform"><div class="part-tag">Part 1</div><div class="markdown-body"><div class="markdown-heading"><h1 class="heading-element">Configuring Okta for CTERA platform administration</h1><a id="platform-configuring-okta-for-ctera-platform-administration" class="anchor" aria-label="Permalink: Configuring Okta for CTERA platform administration" href="#platform-configuring-okta-for-ctera-platform-administration"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>This guide covers the identity configuration required before installing the
+CTERA platform with Okta as the identity provider: creating the sign-on
+application, the two platform groups, and the claim that carries each
+administrator's platform role.</p>
+<p>The work is done once, in the Okta Admin Console, and takes about twenty
+minutes. It produces three values the CTERA installer needs, plus, when the
+cluster reaches Okta through the build-created route, Okta's address ranges
+for your organization.</p>
+<p><strong>Access to the installation host and the cluster is not part of this
+guide.</strong> On a site in AWS it is granted through three IAM roles in your AWS
+account (<code>aws-iam-config-guide.md</code>). Sign-on through Okta also needs a
+network route from the cluster to Okta, a choice made when the
+infrastructure is built (the identity-provider route in your prerequisites
+document). A site built with no route signs administrators in with the
+platform's own password database, and this configuration waits until a
+route exists. On a dual-network site (prerequisite P-38) the platform's
+calls to Okta arrive from the site's three NAT addresses: where your Okta
+organization restricts callers by network zone, admit those three.</p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">What the platform expects from any identity provider</h2><a id="platform-what-the-platform-expects-from-any-identity-provider" class="anchor" aria-label="Permalink: What the platform expects from any identity provider" href="#platform-what-the-platform-expects-from-any-identity-provider"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The platform's sign-on service is the same for every identity provider. It
+speaks standard OpenID Connect and expects:</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Discovery</td>
+<td>
+<code>&lt;issuer&gt;/.well-known/openid-configuration</code> answers, and names the same issuer</td>
+</tr>
+<tr>
+<td>Client</td>
+<td>A confidential web client (client ID and client secret), with the authorization-code and refresh-token grants</td>
+</tr>
+<tr>
+<td>Redirect URI</td>
+<td>
+<code>https://&lt;admin-host&gt;/dex/callback</code>, registered exactly</td>
+</tr>
+<tr>
+<td>Scopes requested</td>
+<td>
+<code>openid profile email offline_access</code>, nothing else</td>
+</tr>
+<tr>
+<td>
+<code>preferred_username</code> claim</td>
+<td>The user's email address</td>
+</tr>
+<tr>
+<td>
+<code>roles</code> claim</td>
+<td>The user's platform role values, <code>platform-admin</code> or <code>platform-viewer</code> (or the names you choose, recorded with your installer), present in the ID token without any other scope</td>
+</tr>
+<tr>
+<td><code>prompt=login</code></td>
+<td>Accepted: <code>cteraops login</code> asks for the user's credentials at every interactive sign-in</td>
+</tr>
+</tbody>
+</table>
+<p>This guide configures Okta to meet that list. Microsoft Entra meets it with
+app roles (<code>entra-config-guide.md</code>).</p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">What this configures — and what CTERA can see</h2><a id="platform-what-this-configures--and-what-ctera-can-see" class="anchor" aria-label="Permalink: What this configures — and what CTERA can see" href="#platform-what-this-configures--and-what-ctera-can-see"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The platform delegates all administrator sign-in to your Okta organization.
+Your administrators sign in with their normal Okta accounts; the platform
+holds no passwords for them and applies no password or MFA policy of its
+own — Okta's sign-on policies apply as for any other application.</p>
+<p>Authorization uses <strong>two Okta groups</strong>, <code>platform-admin</code> and
+<code>platform-viewer</code> (the names are yours to choose — tell your installer if
+you change them). A claim named <code>roles</code> on a custom authorization server
+puts the platform group a person belongs to, and only that group, in the
+sign-in token.</p>
+<p><strong>The application receives no access to your directory.</strong> It holds no API
+token, cannot list users or groups, and learns about a person only their
+name, their Okta username, and which of the two platform groups they are in
+— the claim's filter keeps every other group out of the token.</p>
+<p>If a security review asks what this integration is permitted to do, the
+answer is: <em>sign users in, and receive the platform group they belong to.</em></p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Before you begin</h2><a id="platform-before-you-begin" class="anchor" aria-label="Permalink: Before you begin" href="#platform-before-you-begin"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p><strong>Who must perform this.</strong> An Okta <strong>Super Administrator</strong>, or an
+administrator holding both the application and the API Access Management
+administrator roles. Creating the claim and the access policy on an
+authorization server needs the latter.</p>
+<p><strong>Licensing.</strong> The <code>roles</code> claim lives on a <strong>custom authorization server</strong>,
+which requires Okta <strong>API Access Management</strong>. Okta's default organization
+authorization server cannot carry it: there, group claims reach the token
+only when the sign-in asks for a <code>groups</code> scope, which the platform never
+asks for.</p>
+<p><strong>Usernames.</strong> The platform reads each person's email from
+<code>preferred_username</code>, which Okta fills with the Okta username. Okta
+usernames are email addresses by default; if your organization changed that,
+tell your installer before you start.</p>
+<p><strong>Network.</strong> The platform's sign-on service calls your Okta organization
+from the cluster, and your Okta organization or your firewall may restrict
+who may call it. Decide before the install which address that call comes
+from (see "Where the call comes from" below), and have the Okta network zone
+and the egress firewall allow it. A site built with the AWS reference
+network and <code>route/nat</code> reaches Okta through a NAT gateway; with
+<code>route/customer</code> the call leaves through your own network's egress.</p>
+<p><strong>Information to have ready.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Platform admin hostname</td>
+<td>The FQDN your administrators will use to reach the platform, agreed with your CTERA installer. Appears below as <code>&lt;admin-host&gt;</code>.</td>
+</tr>
+<tr>
+<td>Platform administrators</td>
+<td>The people who administer the platform: they join <code>platform-admin</code> in Step 2.</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Step 1 — Create the application</h2><a id="platform-step-1--create-the-application" class="anchor" aria-label="Permalink: Step 1 — Create the application" href="#platform-step-1--create-the-application"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<ol>
+<li><strong>Applications → Applications → Create App Integration.</strong></li>
+<li>Sign-in method: <strong>OIDC - OpenID Connect</strong>. Application type: <strong>Web
+Application</strong>. Next.</li>
+<li>
+<strong>App integration name:</strong> <code>CTERA platform</code> (any name).</li>
+<li>
+<strong>Grant type:</strong> keep <strong>Authorization Code</strong> and select <strong>Refresh
+Token</strong>. Leave every other grant cleared.</li>
+<li>
+<strong>Sign-in redirect URIs:</strong> remove the example and enter
+<code>https://&lt;admin-host&gt;/dex/callback</code> — exactly, with your admin hostname.
+<strong>Sign-out redirect URIs:</strong> remove the example; none is needed.</li>
+<li>
+<strong>Assignments:</strong> choose <strong>Limit access to selected groups</strong> and leave the
+list empty for now (Step 3 assigns the groups). Save.</li>
+<li>On the <strong>General</strong> tab, under <strong>Client Credentials</strong>, note the <strong>Client
+ID</strong>. Client authentication is <strong>Client secret</strong>; copy the secret from
+<strong>Client Secrets</strong>. Store it in your secrets vault; it is sent to the
+installer separately (see "What to send").</li>
+</ol>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Step 2 — Create the two platform groups</h2><a id="platform-step-2--create-the-two-platform-groups" class="anchor" aria-label="Permalink: Step 2 — Create the two platform groups" href="#platform-step-2--create-the-two-platform-groups"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<ol>
+<li>
+<strong>Directory → Groups → Add group.</strong> Name <code>platform-admin</code>. Save.</li>
+<li>Repeat for <code>platform-viewer</code>.</li>
+<li>Add your platform administrators to <code>platform-admin</code>, and anyone who
+should see the platform's admin screens read-only to <code>platform-viewer</code>.
+Group rules and directory-sourced groups work too: the claim reads the
+person's group memberships at sign-in.</li>
+</ol>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Step 3 — Assign the application</h2><a id="platform-step-3--assign-the-application" class="anchor" aria-label="Permalink: Step 3 — Assign the application" href="#platform-step-3--assign-the-application"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<ol>
+<li><strong>Applications → Applications → CTERA platform → Assignments → Assign →
+Assign to Groups.</strong></li>
+<li>Assign <code>platform-admin</code> and <code>platform-viewer</code>. Done.</li>
+</ol>
+<p>Only people in an assigned group can sign in. Everyone else gets Okta's
+"not assigned to this application" page.</p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Step 4 — Choose the authorization server</h2><a id="platform-step-4--choose-the-authorization-server" class="anchor" aria-label="Permalink: Step 4 — Choose the authorization server" href="#platform-step-4--choose-the-authorization-server"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p><strong>Security → API → Authorization Servers.</strong></p>
+<ul>
+<li>Use an existing custom authorization server, such as <code>default</code>, or</li>
+<li>
+<strong>Add Authorization Server:</strong> name <code>CTERA platform</code>, audience
+<code>ctera-platform</code> (the platform reads only ID tokens; the audience is
+required by the form and used by nothing). Save.</li>
+</ul>
+<p>On the server's <strong>Settings</strong> tab, note the <strong>Issuer</strong> — for example
+<code>https://&lt;organization&gt;.okta.com/oauth2/aus1a2b3c4d5e6f7g8h9</code>. This is the
+issuer URL the installer needs. If your organization uses a custom domain,
+the Issuer setting decides which address appears there; use the address the
+Settings tab shows, exactly.</p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Step 5 — Add the <code>roles</code> claim</h2><a id="platform-step-5--add-the-roles-claim" class="anchor" aria-label="Permalink: Step 5 — Add the roles claim" href="#platform-step-5--add-the-roles-claim"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>On the authorization server: <strong>Claims → Add Claim.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Name</td>
+<td><code>roles</code></td>
+</tr>
+<tr>
+<td>Include in token type</td>
+<td>
+<strong>ID Token</strong>, <strong>Always</strong>
+</td>
+</tr>
+<tr>
+<td>Value type</td>
+<td><strong>Groups</strong></td>
+</tr>
+<tr>
+<td>Filter</td>
+<td>
+<strong>Matches regex</strong>, with the expression below</td>
+</tr>
+<tr>
+<td>Include in</td>
+<td><strong>Any scope</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The filter expression:</p>
+<pre><code>^platform-(admin|viewer)$
+</code></pre>
+<p>Create. If you named the groups differently in Step 2, the expression
+matches your names. The filter is what keeps your other groups out of the token —
+never set it to match everything.</p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Step 6 — Allow the application on the server</h2><a id="platform-step-6--allow-the-application-on-the-server" class="anchor" aria-label="Permalink: Step 6 — Allow the application on the server" href="#platform-step-6--allow-the-application-on-the-server"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>On the authorization server: <strong>Access Policies → Add Policy.</strong></p>
+<ol>
+<li>Name <code>CTERA platform</code>. <strong>Assign to:</strong> the following clients → <code>CTERA platform</code>. Create Policy.</li>
+<li>
+<strong>Add rule</strong> to it:
+<ul>
+<li>
+<strong>Grant type is:</strong> Authorization Code. Refresh tokens follow from the
+application's Refresh Token grant (Step 1) and the <code>offline_access</code>
+scope.</li>
+<li>
+<strong>User is:</strong> Any user assigned the app.</li>
+<li>
+<strong>Scopes requested:</strong> Any scopes (or exactly <code>openid</code>, <code>profile</code>,
+<code>email</code>, <code>offline_access</code>).</li>
+<li>Token lifetimes: Okta's defaults suit the platform. A refresh token
+that is not used for its idle lifetime simply makes the person sign in
+again.</li>
+</ul>
+</li>
+<li>Create Rule.</li>
+</ol>
+<p>Without a matching policy, every sign-in stops at Okta with "Policy
+evaluation failed for this request".</p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Step 7 — Verify before handing over</h2><a id="platform-step-7--verify-before-handing-over" class="anchor" aria-label="Permalink: Step 7 — Verify before handing over" href="#platform-step-7--verify-before-handing-over"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>This confirms the configuration while it is still easy to change. It needs
+no CTERA software.</p>
+<p>On the authorization server: <strong>Token Preview.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OAuth/OIDC client</td>
+<td><code>CTERA platform</code></td>
+</tr>
+<tr>
+<td>Grant type</td>
+<td>Authorization Code</td>
+</tr>
+<tr>
+<td>User</td>
+<td>someone in <code>platform-admin</code>
+</td>
+</tr>
+<tr>
+<td>Scopes</td>
+<td>
+<code>openid</code>, <code>profile</code>, <code>email</code>, <code>offline_access</code>
+</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Preview Token</strong>, then open the <strong>id_token</strong> tab. Confirm:</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>roles</code></td>
+<td>
+<code>["platform-admin"]</code> — the claim and the group work</td>
+</tr>
+<tr>
+<td><code>preferred_username</code></td>
+<td>the person's email address</td>
+</tr>
+<tr>
+<td><code>iss</code></td>
+<td>the Issuer from Step 4, exactly</td>
+</tr>
+<tr>
+<td><code>aud</code></td>
+<td>the Client ID from Step 1</td>
+</tr>
+<tr>
+<td>other group names</td>
+<td>
+<strong>absent</strong> — the filter keeps them out</td>
+</tr>
+</tbody>
+</table>
+<p>If <code>roles</code> is missing, check the claim (Step 5: ID Token, Always, the
+filter) and the person's group membership (Step 2). If the preview names a
+policy error, check Step 6.</p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">What to send to your CTERA installer</h2><a id="platform-what-to-send-to-your-ctera-installer" class="anchor" aria-label="Permalink: What to send to your CTERA installer" href="#platform-what-to-send-to-your-ctera-installer"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Where to find it</th>
+<th>Sensitive</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issuer URL</td>
+<td>Step 4 — the authorization server's <strong>Settings</strong> tab</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Client ID</td>
+<td>Step 1 — the application's <strong>General</strong> tab</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Group names</td>
+<td>
+<code>platform-admin</code> and <code>platform-viewer</code>, or the names you chose</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Okta address ranges</td>
+<td>Only when the cluster reaches Okta through the build-created route: the IPv4 ranges of your organization's Okta cell (below)</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Client secret</td>
+<td>Step 1 — <strong>Client Secrets</strong>
+</td>
+<td><strong>Yes</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Okta's address ranges.</strong> Okta serves each organization from one cell and
+publishes the address ranges of every cell in
+<code>https://s3.amazonaws.com/okta-ip-ranges/ip_ranges.json</code>. Your
+organization's cell is shown at the bottom of the Admin Dashboard, next to
+the Okta version. Send the IPv4 ranges listed for that cell. The platform's
+sign-on service talks only to your organization's Okta address, so those
+ranges are all the route needs; your users' browsers reach Okta through your
+own network as for any other application. When Okta changes a cell's
+ranges, the route is updated with the next infrastructure apply.</p>
+<p>The non-sensitive values are recorded in the platform's durable
+configuration. The client secret is passed separately, stored in your
+secrets manager, and is not retained on the installation host.</p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Where the call comes from</h2><a id="platform-where-the-call-comes-from" class="anchor" aria-label="Permalink: Where the call comes from" href="#platform-where-the-call-comes-from"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The sign-on service reaches <code>https://&lt;organization&gt;.okta.com</code> (or your
+custom domain) on port 443 from the cluster. What Okta and your firewall
+see depends on the route chosen at build time (the identity-provider route
+of <code>cteraops init</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Source address Okta sees</th>
+<th>What to allow</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>route/nat</code>, VPC with its own internet path</td>
+<td>The NAT gateway's public address (an Elastic IP; <code>terraform output</code> lists it)</td>
+<td>That address, in Okta's network zone if you use one, and nothing else on your side</td>
+</tr>
+<tr>
+<td><code>route/customer</code></td>
+<td>Whatever your network does with the cluster's traffic</td>
+<td>Your own egress rules</td>
+</tr>
+<tr>
+<td><code>proxy</code></td>
+<td>The proxy</td>
+<td>The proxy's address</td>
+</tr>
+</tbody>
+</table>
+<p>Okta Gov and Okta for Defense organizations (<code>okta-gov.com</code>,
+<code>okta.mil</code>) publish their own ranges; use the file for your cell. The
+installer's account check fails an issuer that is the Okta organization's
+address instead of the authorization server's (Step 4), before anything is
+built.</p>
+<p>Okta's own ranges (the destination side) are in the file named in "What to
+send": those are the addresses the platform's NAT door is narrowed to. The
+two lists are different: <strong>Okta's ranges</strong> are where the platform may go,
+and <strong>the platform's address</strong> is what Okta must allow to come from.</p>
+<div class="markdown-heading"><h2 class="heading-element">What the platform checks during installation</h2><a id="platform-what-the-platform-checks-during-installation" class="anchor" aria-label="Permalink: What the platform checks during installation" href="#platform-what-the-platform-checks-during-installation"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>Before it finishes, the platform verifies this configuration from inside the
+cluster: it reads the authorization server's OpenID configuration, presents
+the client ID and secret to Okta, and confirms the redirect URI you
+registered is the one it will use. If one of them is wrong, the
+installation stops with a message naming which one.</p>
+<ul>
+<li>The secret check uses a client-credentials request. Okta answers it with
+<code>invalid_client</code> when the secret is wrong, which fails the check, and with
+<code>unauthorized_client</code> when the application does not allow that grant —
+the case for this guide's application, which reports the secret check as
+skipped, not failed. A wrong secret is then caught at the first sign-in.</li>
+<li>These checks appear in Okta's System Log as failed requests from the
+application. That is expected during installation.</li>
+<li>No check signs a user in. Whether a person's role arrives is proven by
+Step 7 and by the first real sign-in after installation.</li>
+</ul>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Ongoing obligations</h2><a id="platform-ongoing-obligations" class="anchor" aria-label="Permalink: Ongoing obligations" href="#platform-ongoing-obligations"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<ul>
+<li>
+<strong>Client secret rotation.</strong> Okta client secrets do not expire unless your
+organization's policy says so. To rotate one, generate a new secret on the
+application, give it to CTERA, and deactivate the old one only after the
+platform runs with the new value.</li>
+<li>
+<strong>Access reviews.</strong> Platform access follows membership in the two groups,
+read at every sign-in. There is no separate list inside the platform.</li>
+<li>
+<strong>Hostname changes.</strong> If the platform's admin hostname changes, the
+redirect URI in Step 1 changes with it.</li>
+<li>
+<strong>Address ranges.</strong> With the build-created route, keep the ranges in step
+with Okta's published file for your cell.</li>
+</ul>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Troubleshooting</h2><a id="platform-troubleshooting" class="anchor" aria-label="Permalink: Troubleshooting" href="#platform-troubleshooting"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+<th>Resolution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"User is not assigned to the client application"</td>
+<td>The person is in neither assigned group</td>
+<td>Add them to <code>platform-admin</code> or <code>platform-viewer</code> (Step 2), and check Step 3</td>
+</tr>
+<tr>
+<td>Sign-in succeeds but the platform shows no permissions</td>
+<td>
+<code>roles</code> did not reach the ID token</td>
+<td>Check with Step 7: the claim must be ID Token, Always, Any scope, and its filter must match the group names</td>
+</tr>
+<tr>
+<td>"Policy evaluation failed for this request"</td>
+<td>No access policy rule on the authorization server covers the application or the grant</td>
+<td>Step 6</td>
+</tr>
+<tr>
+<td>The platform's check reports the client secret rejected (<code>invalid_client</code>)</td>
+<td>The secret was mistyped, or was rotated in Okta</td>
+<td>Copy the current secret from the application and supply it again</td>
+</tr>
+<tr>
+<td>The platform's check cannot read the OpenID configuration</td>
+<td>The issuer is the organization's (<code>https://&lt;organization&gt;.okta.com</code>) instead of the authorization server's, or the cluster has no route to Okta</td>
+<td>Use the Issuer from Step 4; check the identity-provider route</td>
+</tr>
+<tr>
+<td>Sign-in asks for the password every time <code>cteraops login</code> runs</td>
+<td>Expected: the platform asks the identity provider for a fresh sign-in at every interactive <code>cteraops login</code>
+</td>
+<td>Nothing to change</td>
+</tr>
+</tbody>
+</table>
+</div></section><section class="part" id="part-filesearch"><div class="part-tag">Part 2</div><div class="markdown-body"><div class="markdown-heading"><h1 class="heading-element">Configuring Okta for CTERA Content Services file search</h1><a id="filesearch-configuring-okta-for-ctera-content-services-file-search" class="anchor" aria-label="Permalink: Configuring Okta for CTERA Content Services file search" href="#filesearch-configuring-okta-for-ctera-content-services-file-search"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>This guide covers the Okta configuration that lets your users sign in to
+CTERA Content Services file search, and lets search show each user only the
+files they are allowed to open.</p>
+<p>The work is done once, in the Okta Admin Console, and takes about twenty
+minutes. It produces three values the CTERA installer needs. No client
+secret is created, and no authorization server is created or changed.</p>
+<p><strong>This is a separate application from platform administration.</strong> Sign-in of
+the people who administer the platform is configured in
+<a href="#part-platform"><code>okta-config-guide.md</code></a>. The two applications share nothing: different
+users, different claims, different redirect address, different issuer.</p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">How search uses the sign-in token</h2><a id="filesearch-how-search-uses-the-sign-in-token" class="anchor" aria-label="Permalink: How search uses the sign-in token" href="#filesearch-how-search-uses-the-sign-in-token"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>File access on a CTERA Portal follows Active Directory: Windows ACLs on the
+files, and share rules that name AD users and groups. Both identify people
+and groups by <strong>SID</strong>, the Active Directory security identifier
+(<code>S-1-5-21-...</code>).</p>
+<p>When a user signs in, Okta issues a sign-in token (an OpenID Connect ID
+token, a signed JWT). File search reads two claims from it:</p>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>What it carries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>preferred_username</code></td>
+<td>The user's Okta username</td>
+</tr>
+<tr>
+<td><code>groups</code></td>
+<td>The user's own Active Directory SID, marked <code>user:</code>, followed by the SIDs of every AD group the user belongs to, nested groups included</td>
+</tr>
+</tbody>
+</table>
+<p>For example:</p>
+<div class="highlight highlight-source-json"><pre><span class="pl-ent">"groups"</span>: [
+  <span class="pl-s"><span class="pl-pds">"</span>user:S-1-5-21-3750786886-990843894-3377336549-1104<span class="pl-pds">"</span></span>,
+  <span class="pl-s"><span class="pl-pds">"</span>S-1-5-21-3750786886-990843894-3377336549-1107<span class="pl-pds">"</span></span>,
+  <span class="pl-s"><span class="pl-pds">"</span>S-1-5-21-3750786886-990843894-3377336549-1108<span class="pl-pds">"</span></span>
+]</pre></div>
+<p>The token carries the group SIDs of a user in up to 200 AD groups. For a
+user in more, <code>groups</code> carries the user's SID and the marker
+<code>groups:over-limit</code> instead of the group SIDs:</p>
+<div class="highlight highlight-source-json"><pre><span class="pl-ent">"groups"</span>: [
+  <span class="pl-s"><span class="pl-pds">"</span>user:S-1-5-21-3750786886-990843894-3377336549-1103<span class="pl-pds">"</span></span>,
+  <span class="pl-s"><span class="pl-pds">"</span>groups:over-limit<span class="pl-pds">"</span></span>
+]</pre></div>
+<p>File search then reads that user's group SIDs from the CTERA Portal,
+through the Portal's own Active Directory connection (Portal 8.4 or
+later), and keeps them for up to 24 hours. Every other user's group
+membership reaches search when their token renews.</p>
+<p>The user's SID is always present. <strong>Without it</strong>, sign-in is refused for
+any user who has no account on the CTERA Portal.</p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">What this configures, and what CTERA can see</h2><a id="filesearch-what-this-configures-and-what-ctera-can-see" class="anchor" aria-label="Permalink: What this configures, and what CTERA can see" href="#filesearch-what-this-configures-and-what-ctera-can-see"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The application receives no access to your directory. It holds no API
+token and no client secret, and cannot list users or groups. About each
+person who signs in, it learns their name, their Okta username, their
+Active Directory SID, and the SIDs of their AD groups. Group names are not
+sent.</p>
+<p>If a security review asks what this integration is permitted to do, the
+answer is: <em>sign users in, and receive their Active Directory SID and the
+SIDs of their AD groups.</em></p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Before you begin</h2><a id="filesearch-before-you-begin" class="anchor" aria-label="Permalink: Before you begin" href="#filesearch-before-you-begin"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p><strong>Who must perform this.</strong> An Okta <strong>Super Administrator</strong>, or an
+administrator holding the application and the directory (profile)
+administrator roles.</p>
+<p><strong>Licensing.</strong> Nothing beyond Okta's base product. The token comes from
+your organization's own Okta address (the org authorization server), which
+every Okta organization has. Okta API Access Management is not needed.</p>
+<p><strong>Okta Identity Engine.</strong> The group SIDs use the <code>user.getGroups</code>
+expression, which Okta provides on Identity Engine organizations. On a
+Classic Engine organization, use the Classic Engine expression in Step 3:
+the token then carries the user's SID and the over-limit marker, and the
+group SIDs come from the CTERA Portal.</p>
+<p><strong>Active Directory integration.</strong> Your Okta organization is connected to
+Active Directory with the Okta AD agent, and:</p>
+<ul>
+<li>The users who will search files are <strong>sourced from Active Directory</strong>
+(AD is their profile source). A user created only in Okta has no SID and
+cannot be given file access.</li>
+<li>The AD <strong>security groups</strong> that appear in file ACLs and Portal share
+rules are imported into Okta. That includes the groups nested inside
+them: Okta makes a member of a child group a member of the parent group
+only when the child group is itself inside the import scope (the
+organizational units selected for groups, and any LDAP filter).</li>
+<li>Imports run on a schedule. A group change in AD reaches the token after
+the next import.</li>
+</ul>
+<p><strong>On the CTERA Portal.</strong> Share Management is enabled, and the Portal is
+connected to the same Active Directory.</p>
+<p><strong>Information to have ready.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>File search address</td>
+<td>The address your users open for file search, agreed with your CTERA installer. Appears below as <code>https://&lt;file-search-host&gt;/</code>.</td>
+</tr>
+<tr>
+<td>Search users</td>
+<td>The Okta group, or groups, whose members may use file search.</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Step 1 — Create the application</h2><a id="filesearch-step-1--create-the-application" class="anchor" aria-label="Permalink: Step 1 — Create the application" href="#filesearch-step-1--create-the-application"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<ol>
+<li><strong>Applications → Applications → Create App Integration.</strong></li>
+<li>Sign-in method: <strong>OIDC - OpenID Connect</strong>. Application type:
+<strong>Single-Page Application</strong>. Next.</li>
+<li>
+<strong>App integration name:</strong> <code>CTERA file search</code> (any name).</li>
+<li>
+<strong>Grant type:</strong> keep <strong>Authorization Code</strong> and select <strong>Refresh
+Token</strong>. Leave <strong>Implicit (hybrid)</strong> cleared.</li>
+<li>
+<strong>Sign-in redirect URIs:</strong> remove the example and enter
+<code>https://&lt;file-search-host&gt;/</code> exactly, with the trailing slash.
+<strong>Sign-out redirect URIs:</strong> the same address.</li>
+<li>
+<strong>Trusted Origins:</strong> enter <code>https://&lt;file-search-host&gt;</code> as the base URI,
+so the browser may call Okta from that page.</li>
+<li>
+<strong>Assignments:</strong> choose <strong>Limit access to selected groups</strong> and select
+the search users' groups. Save.</li>
+<li>On the <strong>General</strong> tab, note the <strong>Client ID</strong>. Client authentication
+reads <strong>None</strong>, with <strong>Proof Key for Code Exchange (PKCE)</strong> required:
+leave it so. There is no client secret. <strong>Federation Broker Mode</strong>
+reads <strong>Disabled</strong>: leave it so, or the assignments in item 7 cannot be
+made.</li>
+</ol>
+<p>Check <strong>Security → API → Trusted Origins</strong>: an entry for
+<code>https://&lt;file-search-host&gt;</code> exists with <strong>CORS</strong> ticked. Add it there if
+the application form did not.</p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Step 2 — Bring the user's SID into the Okta profile</h2><a id="filesearch-step-2--bring-the-users-sid-into-the-okta-profile" class="anchor" aria-label="Permalink: Step 2 — Bring the user's SID into the Okta profile" href="#filesearch-step-2--bring-the-users-sid-into-the-okta-profile"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>Okta's AD agent reads every AD user's <code>objectSid</code>. This step makes it an
+attribute of the Okta user.</p>
+<ol>
+<li>
+<p><strong>Directory → Profile Editor → User (default) → Add Attribute.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data type</td>
+<td>string</td>
+</tr>
+<tr>
+<td>Display name</td>
+<td><code>AD object SID</code></td>
+</tr>
+<tr>
+<td>Variable name</td>
+<td><code>adObjectSid</code></td>
+</tr>
+</tbody>
+</table>
+<p>Save.</p>
+</li>
+<li>
+<p><strong>Directory → Profile Editor →</strong> your Active Directory integration
+<strong>→ Mappings</strong>, the tab that maps <strong>Active Directory to Okta User</strong>.</p>
+</li>
+<li>
+<p>Find <code>adObjectSid</code> on the Okta side and set its source to
+<code>appuser.objectSid</code>. Choose <strong>Apply mapping on user create and update</strong>.
+Save, and apply the update to existing users when asked.</p>
+</li>
+<li>
+<p>Run an import (<strong>Directory → Directory Integrations →</strong> your Active
+Directory <strong>→ Import → Import Now</strong>, full import) so existing users
+receive the value.</p>
+</li>
+<li>
+<p>Open one AD-sourced user's <strong>Profile</strong> tab and confirm <code>AD object SID</code>
+reads like <code>S-1-5-21-1234567890-1234567890-1234567890-1104</code>.</p>
+</li>
+</ol>
+<p>If <code>objectSid</code> is not offered as a source, add it to the Active Directory
+profile first: in the same Profile Editor entry, <strong>Add Attribute</strong>, and
+pick <code>objectSid</code> from the attributes Okta reads from your directory.</p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Step 3 — Add the groups claim to the application</h2><a id="filesearch-step-3--add-the-groups-claim-to-the-application" class="anchor" aria-label="Permalink: Step 3 — Add the groups claim to the application" href="#filesearch-step-3--add-the-groups-claim-to-the-application"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The claim is set on the application itself, not on an authorization
+server.</p>
+<ol>
+<li>
+<p>Open the <code>CTERA file search</code> application, <strong>Sign On</strong> tab.</p>
+</li>
+<li>
+<p>In <strong>Token claims</strong>, expand <strong>Show legacy configuration</strong>. Under
+<strong>Group Claims</strong>, choose <strong>Edit</strong>.</p>
+</li>
+<li>
+<p><strong>Groups claim type:</strong> <strong>Expression</strong>.</p>
+</li>
+<li>
+<p><strong>Groups claim expression:</strong> name <code>groups</code>, and the expression below,
+on one line:</p>
+<pre><code>Arrays.size(user.getGroups({'group.type': {'APP_GROUP'}})) &gt; 200 ? Arrays.flatten('user:' + user.adObjectSid, 'groups:over-limit') : Arrays.flatten('user:' + user.adObjectSid, Groups.getFilteredGroups(user.getGroups({'group.type': {'APP_GROUP'}}).![id], "group.profile.objectSid", 200))
+</code></pre>
+</li>
+<li>
+<p>Save.</p>
+</li>
+</ol>
+<p>On a <strong>Classic Engine</strong> organization, use this expression instead:</p>
+<pre><code>Arrays.flatten('user:' + user.adObjectSid, 'groups:over-limit')
+</code></pre>
+<p>What the expression does:</p>
+<ul>
+<li>
+<code>user.getGroups({'group.type': {'APP_GROUP'}})</code> is the user's groups
+imported from a directory. Groups created in Okta have no SID, and are
+left out. <code>.![id]</code> turns that list into the groups' Okta ids.</li>
+<li>
+<code>Groups.getFilteredGroups(..., "group.profile.objectSid", 200)</code> returns
+the Active Directory SID of each of those groups, as text.</li>
+<li>
+<code>'user:' + user.adObjectSid</code> is the user's own SID from Step 2, marked so
+file search can tell it from the group SIDs. <code>Arrays.flatten</code> puts it
+first in the list.</li>
+<li>Nested groups are included because Okta has already made the user a
+member of each parent group at import (see "Before you begin").</li>
+<li>
+<strong>A user in more than 200 groups.</strong> <code>getFilteredGroups</code> returns at most
+as many values as its limit and drops the rest without any sign. The
+test in front of it prevents that: for such a user, <code>groups</code> carries the
+user's SID and <code>groups:over-limit</code>, and file search reads the user's
+group SIDs from the CTERA Portal. Keep the two <code>200</code>s equal.</li>
+</ul>
+<p>Use the expression exactly as written, here on the application:</p>
+<ul>
+<li>The same expression on a <strong>custom authorization server</strong> claim passes
+Okta's <strong>Token Preview</strong> but fails every real sign-in with "The 'groups'
+user claim could not be evaluated". <code>Groups.getFilteredGroups</code> works
+only in the application's own groups claim.</li>
+<li>
+<code>user.getGroups(...).![profile.objectSid]</code> is not a shorter equivalent:
+Okta returns an empty value for each group.</li>
+<li>The <strong>Filter</strong> claim type matches only groups created in Okta, and
+returns names.</li>
+</ul>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Step 4 — Note the issuer</h2><a id="filesearch-step-4--note-the-issuer" class="anchor" aria-label="Permalink: Step 4 — Note the issuer" href="#filesearch-step-4--note-the-issuer"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>The token's issuer is your Okta organization's own address, for example
+<code>https://&lt;organization&gt;.okta.com</code>, with no <code>/oauth2/...</code> path. If your
+organization uses a custom domain, open
+<code>https://&lt;your Okta address&gt;/.well-known/openid-configuration</code> in a browser
+and use the <code>issuer</code> value it shows, exactly.</p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Step 5 — Verify before handing over</h2><a id="filesearch-step-5--verify-before-handing-over" class="anchor" aria-label="Permalink: Step 5 — Verify before handing over" href="#filesearch-step-5--verify-before-handing-over"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>This confirms the configuration with a real sign-in, while it is still easy
+to change. It needs no CTERA software. Okta's Token Preview cannot be used
+for it: the preview applies to custom authorization servers only, and it
+shows values a real sign-in does not produce.</p>
+<p>On a Windows machine, save the script below as <code>verify-token.ps1</code> and run
+it in PowerShell:</p>
+<div class="highlight highlight-source-powershell"><pre>.\verify<span class="pl-k">-</span>token.ps1 <span class="pl-k">-</span>Org https:<span class="pl-k">//</span><span class="pl-k">&lt;</span>organization<span class="pl-k">&gt;</span>.<span class="pl-c1">okta.com</span> <span class="pl-k">-</span>ClientId <span class="pl-k">&lt;</span>client id<span class="pl-k">&gt;</span> <span class="pl-k">-</span>RedirectUri https:<span class="pl-k">//</span><span class="pl-k">&lt;</span>file<span class="pl-k">-</span><span class="pl-c1">search-host</span><span class="pl-k">&gt;</span><span class="pl-k">/</span></pre></div>
+<p>It prints a sign-in address. Open that address in a <strong>private</strong>
+(Incognito / InPrivate) browser window and sign in as an AD-sourced user
+who is in a nested AD group. A window already signed in to Okta as someone
+else signs in as that person instead. When file search is not running yet,
+the browser then shows that the file search address cannot be reached:
+that is expected. Copy the address from the address bar, paste it into
+PowerShell within a minute (the sign-in code it holds expires), and press
+Enter.</p>
+<div class="highlight highlight-source-powershell"><pre><span class="pl-c"><span class="pl-c">#</span> Signs one user in to the CTERA file search application through Okta and</span>
+<span class="pl-c"><span class="pl-c">#</span> prints the claims of the ID token Okta issues. Windows PowerShell 5.1 or</span>
+<span class="pl-c"><span class="pl-c">#</span> later; no modules.</span>
+<span class="pl-k">param</span>(
+    [<span class="pl-c1">Parameter</span>(<span class="pl-v">Mandatory</span>)] [<span class="pl-k">string</span>] <span class="pl-smi">$Org</span><span class="pl-k">,</span>        <span class="pl-c"><span class="pl-c">#</span> https://&lt;organization&gt;.okta.com</span>
+    [<span class="pl-c1">Parameter</span>(<span class="pl-v">Mandatory</span>)] [<span class="pl-k">string</span>] <span class="pl-smi">$ClientId</span><span class="pl-k">,</span>   <span class="pl-c"><span class="pl-c">#</span> the application's Client ID</span>
+    [<span class="pl-c1">Parameter</span>(<span class="pl-v">Mandatory</span>)] [<span class="pl-k">string</span>] <span class="pl-smi">$RedirectUri</span><span class="pl-k">,</span> <span class="pl-c"><span class="pl-c">#</span> https://&lt;file-search-host&gt;/</span>
+    [<span class="pl-k">string</span>] <span class="pl-smi">$Scope</span> <span class="pl-k">=</span> <span class="pl-s"><span class="pl-pds">'</span>openid profile email offline_access groups<span class="pl-pds">'</span></span>
+)
+<span class="pl-c1">$ErrorActionPreference</span> <span class="pl-k">=</span> <span class="pl-s"><span class="pl-pds">'</span>Stop<span class="pl-pds">'</span></span>
+
+<span class="pl-k">function</span> <span class="pl-en">ConvertTo-Base64Url</span>([<span class="pl-k">byte</span>[]] <span class="pl-smi">$Bytes</span>) {
+    [<span class="pl-k">Convert</span>]::ToBase64String(<span class="pl-smi">$Bytes</span>).TrimEnd(<span class="pl-s"><span class="pl-pds">'</span>=<span class="pl-pds">'</span></span>).Replace(<span class="pl-s"><span class="pl-pds">'</span>+<span class="pl-pds">'</span></span><span class="pl-k">,</span> <span class="pl-s"><span class="pl-pds">'</span>-<span class="pl-pds">'</span></span>).Replace(<span class="pl-s"><span class="pl-pds">'</span>/<span class="pl-pds">'</span></span><span class="pl-k">,</span> <span class="pl-s"><span class="pl-pds">'</span>_<span class="pl-pds">'</span></span>)
+}
+
+<span class="pl-smi">$random</span> <span class="pl-k">=</span> <span class="pl-c1">New-Object</span> byte[] <span class="pl-c1">48</span>
+[<span class="pl-k">Security.Cryptography.RandomNumberGenerator</span>]::Create().GetBytes(<span class="pl-smi">$random</span>)
+<span class="pl-smi">$verifier</span> <span class="pl-k">=</span> <span class="pl-c1">ConvertTo-Base64Url</span> <span class="pl-smi">$random</span>
+<span class="pl-smi">$challenge</span> <span class="pl-k">=</span> <span class="pl-c1">ConvertTo-Base64Url</span> ([<span class="pl-k">Security.Cryptography.SHA256</span>]::Create().ComputeHash(
+    [<span class="pl-k">Text.Encoding</span>]::ASCII.GetBytes(<span class="pl-smi">$verifier</span>)))
+
+<span class="pl-smi">$Org</span> <span class="pl-k">=</span> <span class="pl-smi">$Org<span class="pl-smi">.TrimEnd</span></span>(<span class="pl-s"><span class="pl-pds">'</span>/<span class="pl-pds">'</span></span>)
+<span class="pl-smi">$query</span> <span class="pl-k">=</span> <span class="pl-k">@</span>(
+    <span class="pl-s"><span class="pl-pds">"</span>client_id=<span class="pl-smi">$ClientId</span><span class="pl-pds">"</span></span><span class="pl-k">,</span>
+    <span class="pl-s"><span class="pl-pds">'</span>response_type=code<span class="pl-pds">'</span></span><span class="pl-k">,</span>
+    <span class="pl-s"><span class="pl-pds">"</span>scope=<span class="pl-k"><span class="pl-pse">$</span></span><span class="pl-pse">(</span>[<span class="pl-k">uri</span>]::EscapeDataString(<span class="pl-smi">$Scope</span>)<span class="pl-pse">)</span><span class="pl-pds">"</span></span><span class="pl-k">,</span>
+    <span class="pl-s"><span class="pl-pds">"</span>redirect_uri=<span class="pl-k"><span class="pl-pse">$</span></span><span class="pl-pse">(</span>[<span class="pl-k">uri</span>]::EscapeDataString(<span class="pl-smi">$RedirectUri</span>)<span class="pl-pse">)</span><span class="pl-pds">"</span></span><span class="pl-k">,</span>
+    <span class="pl-s"><span class="pl-pds">'</span>state=verify<span class="pl-pds">'</span></span><span class="pl-k">,</span> <span class="pl-s"><span class="pl-pds">'</span>nonce=verify<span class="pl-pds">'</span></span><span class="pl-k">,</span> <span class="pl-s"><span class="pl-pds">'</span>prompt=login<span class="pl-pds">'</span></span><span class="pl-k">,</span>
+    <span class="pl-s"><span class="pl-pds">"</span>code_challenge=<span class="pl-smi">$challenge</span><span class="pl-pds">"</span></span><span class="pl-k">,</span> <span class="pl-s"><span class="pl-pds">'</span>code_challenge_method=S256<span class="pl-pds">'</span></span>
+) <span class="pl-k">-join</span> <span class="pl-s"><span class="pl-pds">'</span>&amp;<span class="pl-pds">'</span></span>
+<span class="pl-smi">$url</span> <span class="pl-k">=</span> <span class="pl-s"><span class="pl-pds">"</span><span class="pl-smi">$Org</span>/oauth2/v1/authorize?<span class="pl-smi">$query</span><span class="pl-pds">"</span></span>
+
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span>Open this address in a private (Incognito / InPrivate) browser window:<span class="pl-pds">'</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span><span class="pl-pds">'</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-smi">$url</span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span><span class="pl-pds">'</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span>Sign in as the user to check. Use a private window: a window already<span class="pl-pds">'</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span>signed in to Okta as someone else signs in as that person. If file<span class="pl-pds">'</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span>search is not running yet, the browser then shows that its address<span class="pl-pds">'</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span>cannot be reached: that is expected.<span class="pl-pds">'</span></span>
+<span class="pl-smi">$back</span> <span class="pl-k">=</span> <span class="pl-c1">Read-Host</span> <span class="pl-s"><span class="pl-pds">'</span>Paste the full address from the browser address bar<span class="pl-pds">'</span></span>
+
+<span class="pl-smi">$code</span> <span class="pl-k">=</span> [<span class="pl-k">regex</span>]::Match(<span class="pl-smi">$back</span><span class="pl-k">,</span> <span class="pl-s"><span class="pl-pds">'</span>[?&amp;]code=([^&amp;#]+)<span class="pl-pds">'</span></span>).Groups[<span class="pl-c1">1</span>].Value
+<span class="pl-k">if</span> (<span class="pl-k">-not</span> <span class="pl-smi">$code</span>) {
+    <span class="pl-smi">$err</span> <span class="pl-k">=</span> [<span class="pl-k">regex</span>]::Match(<span class="pl-smi">$back</span><span class="pl-k">,</span> <span class="pl-s"><span class="pl-pds">'</span>[?&amp;]error_description=([^&amp;#]+)<span class="pl-pds">'</span></span>).Groups[<span class="pl-c1">1</span>].Value
+    <span class="pl-k">if</span> (<span class="pl-smi">$err</span>) {
+        <span class="pl-k">throw</span> <span class="pl-s"><span class="pl-pds">"</span>Okta refused the sign-in: <span class="pl-k"><span class="pl-pse">$</span></span><span class="pl-pse">(</span>[<span class="pl-k">uri</span>]::UnescapeDataString(<span class="pl-smi">$err<span class="pl-smi">.Replace</span></span>(<span class="pl-s"><span class="pl-pds">'</span>+<span class="pl-pds">'</span></span><span class="pl-k">,</span> <span class="pl-s"><span class="pl-pds">'</span> <span class="pl-pds">'</span></span>))<span class="pl-pse">)</span><span class="pl-pds">"</span></span>
+    }
+    <span class="pl-k">if</span> (<span class="pl-smi">$back<span class="pl-smi">.StartsWith</span></span>(<span class="pl-smi">$Org</span>)) {
+        <span class="pl-k">throw</span> <span class="pl-s"><span class="pl-pds">'</span>That is the Okta address: Okta stopped before signing in. The browser page shows the reason.<span class="pl-pds">'</span></span>
+    }
+    <span class="pl-k">throw</span> <span class="pl-s"><span class="pl-pds">'</span>No sign-in code in that address. Paste the address the browser shows after signing in.<span class="pl-pds">'</span></span>
+}
+
+<span class="pl-smi">$origin</span> <span class="pl-k">=</span> ([<span class="pl-k">uri</span>] <span class="pl-smi">$RedirectUri</span>).GetLeftPart([<span class="pl-k">UriPartial</span>]::Authority)
+<span class="pl-smi">$token</span> <span class="pl-k">=</span> <span class="pl-c1">Invoke-RestMethod</span> <span class="pl-k">-</span>Method Post <span class="pl-k">-</span>Uri <span class="pl-s"><span class="pl-pds">"</span><span class="pl-smi">$Org</span>/oauth2/v1/token<span class="pl-pds">"</span></span> <span class="pl-k">`</span>
+    <span class="pl-k">-</span>Headers <span class="pl-k">@</span>{ <span class="pl-smi">Origin</span> <span class="pl-k">=</span> <span class="pl-smi">$origin</span>; <span class="pl-smi">Accept</span> <span class="pl-k">=</span> <span class="pl-s"><span class="pl-pds">'</span>application/json<span class="pl-pds">'</span></span> } <span class="pl-k">`</span>
+    <span class="pl-k">-</span>Body <span class="pl-k">@</span>{
+        <span class="pl-smi">grant_type</span>    <span class="pl-k">=</span> <span class="pl-s"><span class="pl-pds">'</span>authorization_code<span class="pl-pds">'</span></span>
+        <span class="pl-smi">client_id</span>     <span class="pl-k">=</span> <span class="pl-smi">$ClientId</span>
+        <span class="pl-smi">code</span>          <span class="pl-k">=</span> <span class="pl-smi">$code</span>
+        <span class="pl-smi">redirect_uri</span>  <span class="pl-k">=</span> <span class="pl-smi">$RedirectUri</span>
+        <span class="pl-smi">code_verifier</span> <span class="pl-k">=</span> <span class="pl-smi">$verifier</span>
+    }
+
+<span class="pl-smi">$payload</span> <span class="pl-k">=</span> <span class="pl-smi">$token<span class="pl-smi">.id_token.Split</span></span>(<span class="pl-s"><span class="pl-pds">'</span>.<span class="pl-pds">'</span></span>)[<span class="pl-c1">1</span>].Replace(<span class="pl-s"><span class="pl-pds">'</span>-<span class="pl-pds">'</span></span><span class="pl-k">,</span> <span class="pl-s"><span class="pl-pds">'</span>+<span class="pl-pds">'</span></span>).Replace(<span class="pl-s"><span class="pl-pds">'</span>_<span class="pl-pds">'</span></span><span class="pl-k">,</span> <span class="pl-s"><span class="pl-pds">'</span>/<span class="pl-pds">'</span></span>)
+<span class="pl-smi">$payload</span> <span class="pl-k">+=</span> <span class="pl-s"><span class="pl-pds">'</span>=<span class="pl-pds">'</span></span> <span class="pl-k">*</span> ((<span class="pl-c1">4</span> <span class="pl-k">-</span> <span class="pl-smi">$payload<span class="pl-smi">.Length</span></span> <span class="pl-k">%</span> <span class="pl-c1">4</span>) <span class="pl-k">%</span> <span class="pl-c1">4</span>)
+<span class="pl-smi">$claims</span> <span class="pl-k">=</span> [<span class="pl-k">Text.Encoding</span>]::UTF8.GetString([<span class="pl-k">Convert</span>]::FromBase64String(<span class="pl-smi">$payload</span>)) <span class="pl-k">|</span> <span class="pl-c1">ConvertFrom-Json</span>
+
+<span class="pl-smi">$groups</span> <span class="pl-k">=</span> <span class="pl-k">@</span>(<span class="pl-smi">$claims<span class="pl-smi">.groups</span></span> <span class="pl-k">|</span> <span class="pl-c1">Where-Object</span> { <span class="pl-c1">$null</span> <span class="pl-k">-ne</span> <span class="pl-c1">$_</span> })
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span><span class="pl-pds">'</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">"</span>iss                : <span class="pl-k"><span class="pl-pse">$</span></span><span class="pl-pse">(</span><span class="pl-smi">$claims<span class="pl-smi">.iss</span></span><span class="pl-pse">)</span><span class="pl-pds">"</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">"</span>aud                : <span class="pl-k"><span class="pl-pse">$</span></span><span class="pl-pse">(</span><span class="pl-smi">$claims<span class="pl-smi">.aud</span></span><span class="pl-pse">)</span><span class="pl-pds">"</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">"</span>preferred_username : <span class="pl-k"><span class="pl-pse">$</span></span><span class="pl-pse">(</span><span class="pl-smi">$claims<span class="pl-smi">.preferred_username</span></span><span class="pl-pse">)</span><span class="pl-pds">"</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">"</span>groups, items      : <span class="pl-k"><span class="pl-pse">$</span></span><span class="pl-pse">(</span><span class="pl-smi">$groups<span class="pl-smi">.Count</span></span><span class="pl-pse">)</span><span class="pl-pds">"</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">"</span>user SID           : <span class="pl-k"><span class="pl-pse">$</span></span><span class="pl-pse">(</span>(<span class="pl-smi">$groups</span> <span class="pl-k">|</span> <span class="pl-c1">Where-Object</span> { <span class="pl-c1">$_</span> <span class="pl-k">-like</span> <span class="pl-s"><span class="pl-pds">'</span>user:*<span class="pl-pds">'</span></span> }) <span class="pl-k">-replace</span> <span class="pl-s"><span class="pl-pds">'</span>^user:<span class="pl-pds">'</span></span><span class="pl-k">,</span> <span class="pl-s"><span class="pl-pds">'</span><span class="pl-pds">'</span></span><span class="pl-pse">)</span><span class="pl-pds">"</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">"</span>over the limit     : <span class="pl-k"><span class="pl-pse">$</span></span><span class="pl-pse">(</span>[<span class="pl-k">bool</span>](<span class="pl-smi">$groups</span> <span class="pl-k">-contains</span> <span class="pl-s"><span class="pl-pds">'</span>groups:over-limit<span class="pl-pds">'</span></span>)<span class="pl-pse">)</span><span class="pl-pds">"</span></span>
+<span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">'</span>groups:<span class="pl-pds">'</span></span>
+<span class="pl-smi">$groups</span> <span class="pl-k">|</span> <span class="pl-c1">ForEach-Object</span> { <span class="pl-c1">Write-Output</span> <span class="pl-s"><span class="pl-pds">"</span>  <span class="pl-c1">$_</span><span class="pl-pds">"</span></span> }</pre></div>
+<p>Confirm:</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>iss</code></td>
+<td>the issuer from Step 4, exactly</td>
+</tr>
+<tr>
+<td><code>aud</code></td>
+<td>the Client ID from Step 1</td>
+</tr>
+<tr>
+<td><code>preferred_username</code></td>
+<td>the person's Okta username</td>
+</tr>
+<tr>
+<td><code>user SID</code></td>
+<td>the user's SID, as text: <code>S-1-5-21-...</code>
+</td>
+</tr>
+<tr>
+<td><code>groups</code></td>
+<td>the user's SID first, then a list of SIDs, each <code>S-1-5-21-...</code> (or <code>S-1-5-32-...</code> for built-in groups). No names, no Okta ids</td>
+</tr>
+<tr>
+<td>
+<code>groups</code>, nested</td>
+<td>the list contains the SID of a parent group the user reaches only through a child group</td>
+</tr>
+<tr>
+<td><code>over the limit</code></td>
+<td>
+<code>False</code> (it is <code>True</code> only for a user in more than 200 imported groups, whose <code>groups</code> then holds the user's SID and <code>groups:over-limit</code>; on Classic Engine it is always <code>True</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>To compare with Active Directory, on a domain-joined machine signed in as
+that user:</p>
+<pre><code>whoami /user
+whoami /groups
+</code></pre>
+<p>The SID <code>whoami /user</code> shows is the one after <code>user:</code>, and the SIDs of the
+user's domain groups in <code>whoami /groups</code> are the ones <code>groups</code> should list.</p>
+<p>If a check fails:</p>
+<table>
+<thead>
+<tr>
+<th>What the script shows</th>
+<th>Cause</th>
+<th>Resolution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"The 'groups' user claim could not be evaluated" in the browser</td>
+<td>The expression was mistyped, or it was set on an authorization server instead of the application</td>
+<td>Step 3, on the application, the expression as written</td>
+</tr>
+<tr>
+<td>"User is not assigned to the client application" in the browser</td>
+<td>The person is in none of the assigned groups, or the private window was signed in as someone else</td>
+<td>Step 1, Assignments; use a new private window</td>
+</tr>
+<tr>
+<td>
+<code>groups, items</code> is 0</td>
+<td>The claim is not set on the application, or the request carried no <code>groups</code> scope</td>
+<td>Step 3; run the script without <code>-Scope</code>
+</td>
+</tr>
+<tr>
+<td>
+<code>user SID</code> is empty, or the first item reads <code>user:</code> with nothing after it</td>
+<td>The user has no <code>AD object SID</code> value</td>
+<td>Step 2 (mapping, then import)</td>
+</tr>
+<tr>
+<td>The user SID is not in <code>S-1-...</code> form</td>
+<td>The mapping source is not <code>appuser.objectSid</code>
+</td>
+<td>Step 2</td>
+</tr>
+<tr>
+<td>
+<code>groups</code> holds the user's SID only</td>
+<td>The user is in no group imported from a directory</td>
+<td>Check a user who is in one</td>
+</tr>
+<tr>
+<td>
+<code>over the limit</code> is <code>True</code>
+</td>
+<td>The user is in more than 200 imported groups</td>
+<td>Nothing to change: file search reads this user's groups from the CTERA Portal</td>
+</tr>
+<tr>
+<td>
+<code>groups</code> holds empty values among the SIDs</td>
+<td>The user is in a group imported from another directory or application</td>
+<td>Nothing to change: file search ignores values that are not SIDs</td>
+</tr>
+<tr>
+<td>A parent group's SID is missing</td>
+<td>The child group is outside the AD import scope</td>
+<td>Widen the group import scope in the Active Directory integration, then import</td>
+</tr>
+<tr>
+<td>No <code>preferred_username</code>
+</td>
+<td>The request carried no <code>profile</code> scope</td>
+<td>Run the script without <code>-Scope</code>
+</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">What to send to your CTERA installer</h2><a id="filesearch-what-to-send-to-your-ctera-installer" class="anchor" aria-label="Permalink: What to send to your CTERA installer" href="#filesearch-what-to-send-to-your-ctera-installer"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Where to find it</th>
+<th>Sensitive</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issuer URL</td>
+<td>Step 4</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Client ID</td>
+<td>Step 1, the application's <strong>General</strong> tab</td>
+<td>No</td>
+</tr>
+<tr>
+<td>File search address</td>
+<td>Step 1, the redirect URI</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<p>There is no secret to send.</p>
+<p><strong>Network.</strong> The user's browser reaches Okta through your own network, as
+for any other application. The file search services inside the cluster
+read your Okta organization's public OpenID configuration and signing keys
+(<code>/.well-known/openid-configuration</code> and <code>/oauth2/v1/keys</code> at the issuer
+address), so the cluster needs the same route to Okta that
+<a href="#part-platform"><code>okta-config-guide.md</code></a> describes ("Okta's address ranges"). Nothing else
+is called at Okta.</p>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Ongoing obligations</h2><a id="filesearch-ongoing-obligations" class="anchor" aria-label="Permalink: Ongoing obligations" href="#filesearch-ongoing-obligations"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<ul>
+<li>
+<strong>Access reviews.</strong> Who may sign in follows the groups assigned to the
+application in Step 1. What each person sees follows Active Directory:
+file ACLs and Portal share rules. There is no separate list inside file
+search.</li>
+<li>
+<strong>Group changes.</strong> A change in AD group membership reaches search after
+Okta's next import and the next token renewal, about an hour after the
+import. For a user in more than 200 imported groups, or on Classic
+Engine, it reaches search within 24 hours, from the CTERA Portal.</li>
+<li>
+<strong>Import scope.</strong> A new AD group used in a file ACL or a share rule must
+be inside Okta's group import scope, or its members do not get the
+access it grants in search.</li>
+<li>
+<strong>Address changes.</strong> If the file search address changes, the redirect
+URI and the trusted origin in Step 1 change with it.</li>
+</ul>
+<hr>
+<div class="markdown-heading"><h2 class="heading-element">Troubleshooting</h2><a id="filesearch-troubleshooting" class="anchor" aria-label="Permalink: Troubleshooting" href="#filesearch-troubleshooting"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+<th>Resolution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"User is not assigned to the client application"</td>
+<td>The person is in none of the assigned groups</td>
+<td>Step 1, Assignments</td>
+</tr>
+<tr>
+<td>"The 'groups' user claim could not be evaluated"</td>
+<td>The expression was mistyped, or it is set on an authorization server instead of the application</td>
+<td>Step 3; check with Step 5</td>
+</tr>
+<tr>
+<td>Sign-in returns to file search and fails there with a network or CORS error in the browser</td>
+<td>No trusted origin for the file search address</td>
+<td>Step 1, Trusted Origins</td>
+</tr>
+<tr>
+<td>Sign-in fails with a redirect error</td>
+<td>The redirect URI does not match the file search address exactly</td>
+<td>Step 1</td>
+</tr>
+<tr>
+<td>Refused with "wrong token"</td>
+<td>The token carries no user SID and the person has no account on the CTERA Portal</td>
+<td>Steps 2 and 3; check with Step 5</td>
+</tr>
+<tr>
+<td>A notice that results are limited to the user's own folders</td>
+<td>The token carries no group SIDs and the CTERA Portal could not supply them: the Portal is older than 8.4, or cannot place the user in Active Directory</td>
+<td>Step 3, or upgrade the Portal</td>
+</tr>
+<tr>
+<td>A user misses files a nested group should give them</td>
+<td>The child group is outside Okta's import scope, or the import has not run since the change</td>
+<td>"Before you begin"; run an import</td>
+</tr>
+<tr>
+<td>Files of a newly joined group appear only later</td>
+<td>Expected: the change waits for Okta's import, then the token renewal</td>
+<td>Nothing to change</td>
+</tr>
+</tbody>
+</table>
+</div></section>
+<section class="part" id="part-lab">
+  <div class="part-tag">Part 3</div>
+  <h1>Lab evidence - real sign-ins</h1>
+  <p>Taken in an Okta Identity Engine test organization connected to a lab Active
+  Directory, with real browser sign-ins (not Token Preview). Click an image to open
+  it full size.</p>
+
+  <h2 id="lab-error">The groups claim on a custom authorization server fails at sign-in</h2>
+  <p>The same expression passes Okta's Token Preview, but every real sign-in stops
+  with this page. <code>Groups.getFilteredGroups</code> works only in the
+  application's own groups claim (Part 2, Step 3).</p>
+  <figure><a href="/okta-installation/images/0-custom-server-groups-claim-error.png" target="_blank">
+    <img src="/okta-installation/images/0-custom-server-groups-claim-error.png" alt="Okta 400 Bad Request: The groups user claim could not be evaluated"></a>
+    <figcaption>Okta error page at a real sign-in. Image: <a href="/okta-installation/images/0-custom-server-groups-claim-error.png" target="_blank">0-custom-server-groups-claim-error.png</a></figcaption></figure>
+
+  <h2 id="lab-claim">The application's groups claim</h2>
+  <figure><a href="/okta-installation/images/1-app-groups-claim.jpg" target="_blank">
+    <img src="/okta-installation/images/1-app-groups-claim.jpg" alt="Okta application Sign On tab, Group Claims, type Expression, name groups"></a>
+    <figcaption>Application &rarr; Sign On &rarr; Show legacy configuration &rarr; Group Claims. Image: <a href="/okta-installation/images/1-app-groups-claim.jpg" target="_blank">1-app-groups-claim.jpg</a></figcaption></figure>
+
+  <h2 id="lab-tokens">The ID tokens it produces</h2>
+  <p>A user in 3 AD groups (under the limit):</p>
+  <div class="highlight"><pre>{
+  &quot;iss&quot;: &quot;https://integrator-1808765.okta.com&quot;,
+  &quot;aud&quot;: &quot;0oa1ano0aosF1xlKl698&quot;,
+  &quot;preferred_username&quot;: &quot;lab.bob@oktalab.local&quot;,
+  &quot;groups&quot;: [
+    &quot;user:S-1-5-21-3750786886-990843894-3377336549-1104&quot;,
+    &quot;S-1-5-21-3750786886-990843894-3377336549-1107&quot;,
+    &quot;S-1-5-21-3750786886-990843894-3377336549-1108&quot;,
+    &quot;S-1-5-21-3750786886-990843894-3377336549-1109&quot;
+  ]
+}
+</pre></div>
+  <p>A user in 154 AD groups, with the limit lowered to 100 for the test (over the limit):</p>
+  <div class="highlight"><pre>{
+  &quot;iss&quot;: &quot;https://integrator-1808765.okta.com&quot;,
+  &quot;aud&quot;: &quot;0oa1ano0aosF1xlKl698&quot;,
+  &quot;preferred_username&quot;: &quot;lab.alice@oktalab.local&quot;,
+  &quot;groups&quot;: [
+    &quot;user:S-1-5-21-3750786886-990843894-3377336549-1103&quot;,
+    &quot;groups:over-limit&quot;
+  ]
+}
+</pre></div>
+  <p>Raw files: <a href="/okta-installation/images/2-id-token-bob-under-limit.json" target="_blank">2-id-token-bob-under-limit.json</a>,
+  <a href="/okta-installation/images/3-id-token-alice-over-limit.json" target="_blank">3-id-token-alice-over-limit.json</a>.</p>
+</section>
+
+  </main>
+</div>
+<script>
+  document.querySelectorAll('main pre').forEach(function (pre) {
+    var host = pre.closest('.highlight') || pre;
+    var wrap = document.createElement('div');
+    wrap.className = 'code-wrap';
+    host.parentNode.insertBefore(wrap, host);
+    wrap.appendChild(host);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = 'Copy';
+    btn.addEventListener('click', function () {
+      var text = pre.innerText.replace(/\n$/, '');
+      var done = function () {
+        btn.textContent = 'Copied';
+        btn.classList.add('done');
+        setTimeout(function () { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1500);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+      } else { fallback(text); done(); }
+    });
+    wrap.appendChild(btn);
+  });
+  document.querySelectorAll('main code').forEach(function (code) {
+    if (code.closest('pre') || code.closest('a')) return;
+    code.classList.add('copyable');
+    code.title = 'Click to copy';
+    code.addEventListener('click', function () {
+      var text = code.innerText;
+      var done = function () {
+        code.classList.add('copied');
+        setTimeout(function () { code.classList.remove('copied'); }, 1200);
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+      } else { fallback(text); done(); }
+    });
+  });
+  function fallback(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+</script>
+</body>
+</html>

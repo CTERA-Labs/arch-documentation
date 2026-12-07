@@ -1,0 +1,9 @@
+{
+  "iss": "https://integrator-1808765.okta.com",
+  "aud": "0oa1ano0aosF1xlKl698",
+  "preferred_username": "lab.alice@oktalab.local",
+  "groups": [
+    "user:S-1-5-21-3750786886-990843894-3377336549-1103",
+    "groups:over-limit"
+  ]
+}

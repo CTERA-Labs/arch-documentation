@@ -302,6 +302,11 @@
                 icon: '☁️',
                 description: 'CTERA Insight Azure Deployment Overview - Architecture, access and ingestion flows, security boundaries, and deployment options (SaaS vs BYOC).',
                 category: 'Presentation'
+            },
+            'okta-installation': {
+                icon: '🔐',
+                description: 'Okta installation notes - platform administration sign-on, Content Services file search with AD group SIDs in the token, and the lab evidence. One page, copy buttons on every value.',
+                category: 'Guide'
             }
         };
 
@@ -355,7 +360,8 @@
                 'Insight-presentation',
                 'portal-modernization-presentation',
                 'extreme-cursor',
-                'Insight-azure-overview'
+                'Insight-azure-overview',
+                'okta-installation'
             ];
 
             return knownApps.map(folderName => ({

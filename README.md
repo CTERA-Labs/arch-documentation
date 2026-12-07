@@ -11,8 +11,11 @@ A collection of interactive tools and presentations for architecture documentati
 │   └── index.html               # Cloud Data Architecture Cost Calculator
 ├── Insight-presentation/
 │   └── index.html               # Insight Architecture Presentation
-└── portal-modernization-presentation/
-    └── index.html               # AI-Enhanced Modernization Roadmap
+├── portal-modernization-presentation/
+│   └── index.html               # AI-Enhanced Modernization Roadmap
+└── okta-installation/
+    ├── index.html               # Okta installation notes (single page)
+    └── images/                  # Lab screenshots and token examples
 ```
 
 ## Features

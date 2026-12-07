@@ -46,6 +46,14 @@
     {
       "source": "/Insight-azure-overview/",
       "destination": "/Insight-azure-overview/index.html"
+    },
+    {
+      "source": "/okta-installation",
+      "destination": "/okta-installation/index.html"
+    },
+    {
+      "source": "/okta-installation/",
+      "destination": "/okta-installation/index.html"
     }
   ],
   "headers": [
@@ -72,4 +80,3 @@
     }
   ]
 }
-
