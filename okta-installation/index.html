@@ -104,10 +104,23 @@
   <main>
     <div class="intro">
       <h1>Okta installation notes</h1>
-      <p>Everything an Okta administrator configures for a CTERA site, on one page:
-      <a href="#part-platform">platform administration sign-on</a>,
-      <a href="#part-filesearch">Content Services sign-in</a>, and the
-      <a href="#part-lab">lab evidence</a> behind the Content Services configuration.</p>
+      <p>Everything an Okta administrator configures for a CTERA site, on one page.
+      Parts 1 and 2 are <strong>two separate Okta applications</strong> for two kinds of
+      access, and they share nothing: what one part says about authorization servers,
+      issuers or Token Preview does not apply to the other.</p>
+      <ul>
+        <li><a href="#part-platform"><strong>Part 1 - Platform administration sign-on</strong></a>:
+        administrator access. Your platform administrators sign in to the platform's
+        operating tools, such as Grafana dashboards, logs and metrics. Needed for both
+        InsightAI and Content Services. Uses a custom authorization server (Okta API
+        Access Management).</li>
+        <li><a href="#part-filesearch"><strong>Part 2 - Content Services</strong></a>:
+        user access to Content Services. The sign-in token carries the user's SID and
+        Active Directory group SIDs, so each user reaches only the files they are allowed
+        to open. No authorization server and no API Access Management.</li>
+        <li><a href="#part-lab"><strong>Part 3 - Lab evidence</strong></a> behind the
+        Part 2 configuration: an Okta-only test with real sign-ins.</li>
+      </ul>
       <p>Code blocks have a <strong>Copy</strong> button; click any inline value, such as
       <code>adObjectSid</code>, to copy it.</p>
     </div>
@@ -120,6 +133,33 @@ administrator's platform role.</p>
 minutes. It produces three values the operator needs, plus, when the
 cluster reaches Okta through the build-created route, Okta's address ranges
 for your organization.</p>
+<p><strong>Two Okta guides, two kinds of access.</strong> A CTERA site that signs in
+through Okta uses two separate Okta applications, each with its own guide.
+They share nothing: what one guide says about authorization servers,
+issuers or Token Preview does not apply to the other.</p>
+<table>
+<thead>
+<tr>
+<th>Guide</th>
+<th>Access it governs</th>
+<th>Okta setup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="#part-platform"><code>okta-config-guide.md</code></a>, platform administration</td>
+<td>Administrator access: your platform administrators sign in to the platform's operating tools, such as Grafana dashboards, logs and metrics. Needed for both InsightAI and Content Services.</td>
+<td>A custom authorization server, which needs Okta API Access Management; checked with Token Preview</td>
+</tr>
+<tr>
+<td>
+<a href="#part-filesearch"><code>okta-cs-config-guide.md</code></a>, Content Services</td>
+<td>User access to Content Services: the sign-in token carries the user's SID and Active Directory group SIDs, so each user reaches only the files they are allowed to open.</td>
+<td>No authorization server and no API Access Management; the groups claim is on the application; checked with a real sign-in (Step 5)</td>
+</tr>
+</tbody>
+</table>
 <p><strong>Access to the installation host and the cluster is not part of this
 guide.</strong> On a site in AWS it is granted through three IAM roles in your AWS
 account (<code>aws-iam-config-guide.md</code>). Sign-on through Okta also needs a
@@ -614,10 +654,33 @@ files they are allowed to open.</p>
 <p>The work is done once, in the Okta Admin Console, and takes about twenty
 minutes. It produces the values the operator needs. No client
 secret is created, and no authorization server is created or changed.</p>
-<p><strong>This is a separate application from platform administration.</strong> Sign-in of
-the people who administer the platform is configured in
-<a href="#part-platform"><code>okta-config-guide.md</code></a>. The two applications share nothing: different
-users, different claims, different redirect address, different issuer.</p>
+<p><strong>Two Okta guides, two kinds of access.</strong> A CTERA site that signs in
+through Okta uses two separate Okta applications, each with its own guide.
+They share nothing: what one guide says about authorization servers,
+issuers or Token Preview does not apply to the other.</p>
+<table>
+<thead>
+<tr>
+<th>Guide</th>
+<th>Access it governs</th>
+<th>Okta setup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<a href="#part-platform"><code>okta-config-guide.md</code></a>, platform administration</td>
+<td>Administrator access: your platform administrators sign in to the platform's operating tools, such as Grafana dashboards, logs and metrics. Needed for both InsightAI and Content Services.</td>
+<td>A custom authorization server, which needs Okta API Access Management; checked with Token Preview</td>
+</tr>
+<tr>
+<td>
+<a href="#part-filesearch"><code>okta-cs-config-guide.md</code></a>, Content Services</td>
+<td>User access to Content Services: the sign-in token carries the user's SID and Active Directory group SIDs, so each user reaches only the files they are allowed to open.</td>
+<td>No authorization server and no API Access Management; the groups claim is on the application; checked with a real sign-in (Step 5)</td>
+</tr>
+</tbody>
+</table>
 <hr>
 <div class="markdown-heading"><h2 class="heading-element">How Content Services uses the sign-in token</h2><a id="filesearch-how-content-services-uses-the-sign-in-token" class="anchor" aria-label="Permalink: How Content Services uses the sign-in token" href="#filesearch-how-content-services-uses-the-sign-in-token"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>File access on a CTERA Portal follows Active Directory: Windows ACLs on the
