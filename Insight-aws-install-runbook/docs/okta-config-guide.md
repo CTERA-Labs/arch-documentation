@@ -6,7 +6,7 @@ application, the two platform groups, and the claim that carries each
 administrator's platform role.
 
 The work is done once, in the Okta Admin Console, and takes about twenty
-minutes. It produces three values the CTERA installer needs, plus, when the
+minutes. It produces three values the operator needs, plus, when the
 cluster reaches Okta through the build-created route, Okta's address ranges
 for your organization.
 
@@ -32,10 +32,10 @@ speaks standard OpenID Connect and expects:
 |------|-------|
 | Discovery | `<issuer>/.well-known/openid-configuration` answers, and names the same issuer |
 | Client | A confidential web client (client ID and client secret), with the authorization-code and refresh-token grants |
-| Redirect URI | `https://<admin-host>/dex/callback`, registered exactly |
+| Redirect URI | `https://<admin host>/dex/callback`, registered exactly |
 | Scopes requested | `openid profile email offline_access`, nothing else |
 | `preferred_username` claim | The user's email address |
-| `roles` claim | The user's platform role values, `platform-admin` or `platform-viewer` (or the names you choose, recorded with your installer), present in the ID token without any other scope |
+| `roles` claim | The user's platform role values, `platform-admin` or `platform-viewer` (or the names you choose, recorded with the operator), present in the ID token without any other scope |
 | `prompt=login` | Accepted: `cteraops login` asks for the user's credentials at every interactive sign-in |
 
 This guide configures Okta to meet that list. Microsoft Entra meets it with
@@ -51,7 +51,7 @@ holds no passwords for them and applies no password or MFA policy of its
 own — Okta's sign-on policies apply as for any other application.
 
 Authorization uses **two Okta groups**, `platform-admin` and
-`platform-viewer` (the names are yours to choose — tell your installer if
+`platform-viewer` (the names are yours to choose — tell the operator if
 you change them). A claim named `roles` on a custom authorization server
 puts the platform group a person belongs to, and only that group, in the
 sign-in token.
@@ -82,7 +82,7 @@ asks for.
 **Usernames.** The platform reads each person's email from
 `preferred_username`, which Okta fills with the Okta username. Okta
 usernames are email addresses by default; if your organization changed that,
-tell your installer before you start.
+tell the operator before you start.
 
 **Network.** The platform's sign-on service calls your Okta organization
 from the cluster, and your Okta organization or your firewall may restrict
@@ -96,7 +96,7 @@ network and `route/nat` reaches Okta through a NAT gateway; with
 
 | Item | Description |
 |------|-------------|
-| Platform admin hostname | The FQDN your administrators will use to reach the platform, agreed with your CTERA installer. Appears below as `<admin-host>`. |
+| Admin host | The host name your administrators use to reach the platform, given by the operator. Appears below as `<admin host>`. |
 | Platform administrators | The people who administer the platform: they join `platform-admin` in Step 2. |
 
 ---
@@ -110,14 +110,14 @@ network and `route/nat` reaches Okta through a NAT gateway; with
 4. **Grant type:** keep **Authorization Code** and select **Refresh
    Token**. Leave every other grant cleared.
 5. **Sign-in redirect URIs:** remove the example and enter
-   `https://<admin-host>/dex/callback` — exactly, with your admin hostname.
+   `https://<admin host>/dex/callback` — exactly, with your admin hostname.
    **Sign-out redirect URIs:** remove the example; none is needed.
 6. **Assignments:** choose **Limit access to selected groups** and leave the
    list empty for now (Step 3 assigns the groups). Save.
 7. On the **General** tab, under **Client Credentials**, note the **Client
    ID**. Client authentication is **Client secret**; copy the secret from
    **Client Secrets**. Store it in your secrets vault; it is sent to the
-   installer separately (see "What to send").
+   operator separately (see "What to send").
 
 ---
 
@@ -153,8 +153,8 @@ Only people in an assigned group can sign in. Everyone else gets Okta's
   required by the form and used by nothing). Save.
 
 On the server's **Settings** tab, note the **Issuer** — for example
-`https://<organization>.okta.com/oauth2/aus1a2b3c4d5e6f7g8h9`. This is the
-issuer URL the installer needs. If your organization uses a custom domain,
+`https://<org>.okta.com/oauth2/aus1a2b3c4d5e6f7g8h9`. This is the
+issuer URL the operator needs. If your organization uses a custom domain,
 the Issuer setting decides which address appears there; use the address the
 Settings tab shows, exactly.
 
@@ -237,7 +237,7 @@ policy error, check Step 6.
 
 ---
 
-## What to send to your CTERA installer
+## What to send to the operator
 
 | Value | Where to find it | Sensitive |
 |-------|------------------|-----------|
@@ -265,7 +265,7 @@ secrets manager, and is not retained on the installation host.
 
 ## Where the call comes from
 
-The sign-on service reaches `https://<organization>.okta.com` (or your
+The sign-on service reaches `https://<org>.okta.com` (or your
 custom domain) on port 443 from the cluster. What Okta and your firewall
 see depends on the route chosen at build time (the identity-provider route
 of `cteraops init`):
@@ -278,7 +278,7 @@ of `cteraops init`):
 
 Okta Gov and Okta for Defense organizations (`okta-gov.com`,
 `okta.mil`) publish their own ranges; use the file for your cell. The
-installer's account check fails an issuer that is the Okta organization's
+operator's account check (`cteraops check-account`) fails an issuer that is the Okta organization's
 address instead of the authorization server's (Step 4), before anything is
 built.
 
@@ -330,5 +330,5 @@ installation stops with a message naming which one.
 | Sign-in succeeds but the platform shows no permissions | `roles` did not reach the ID token | Check with Step 7: the claim must be ID Token, Always, Any scope, and its filter must match the group names |
 | "Policy evaluation failed for this request" | No access policy rule on the authorization server covers the application or the grant | Step 6 |
 | The platform's check reports the client secret rejected (`invalid_client`) | The secret was mistyped, or was rotated in Okta | Copy the current secret from the application and supply it again |
-| The platform's check cannot read the OpenID configuration | The issuer is the organization's (`https://<organization>.okta.com`) instead of the authorization server's, or the cluster has no route to Okta | Use the Issuer from Step 4; check the identity-provider route |
+| The platform's check cannot read the OpenID configuration | The issuer is the organization's (`https://<org>.okta.com`) instead of the authorization server's, or the cluster has no route to Okta | Use the Issuer from Step 4; check the identity-provider route |
 | Sign-in asks for the password every time `cteraops login` runs | Expected: the platform asks the identity provider for a fresh sign-in at every interactive `cteraops login` | Nothing to change |

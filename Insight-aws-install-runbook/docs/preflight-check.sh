@@ -70,6 +70,8 @@ else
   fail "/etc/ctera/PORTAL_IMAGE_VERSION cannot be read"
 fi
 
+grep -q '^CTERA_DB_MODE=.*external' "$PORTAL_CFG" 2>/dev/null && fail "portal.cfg says CTERA_DB_MODE=external: the initial load does not support an external database"
+
 if [ -n "$port" ]; then  # ---- export checks: database servers only ----
 if have rpm && r=$(rpm -q "$RPM_NAME" 2>/dev/null); then pass "package $r"; else fail "package $RPM_NAME is not installed"; fi
 if [ -x /usr/local/bin/$SERVICE ]; then pass "command /usr/local/bin/$SERVICE"; else fail "/usr/local/bin/$SERVICE is missing"; fi
@@ -173,7 +175,6 @@ PSQL=$(ls /usr/pgsql-*/bin/psql 2>/dev/null | sort -V | tail -n 1)
   else
     fail "could not query the database through the socket as $dbuser: $(echo "$rec" | tail -n 1)"
   fi
-  grep -q '^CTERA_DB_MODE=.*external' "$PORTAL_CFG" 2>/dev/null && fail "portal.cfg says CTERA_DB_MODE=external: the initial load does not support an external database"
 }
 
 section "Local services"
@@ -196,7 +197,7 @@ if conns=$(curl -sf -m 15 "$CONNECT_URL/connectors?expand=status" 2>/dev/null); 
       else while IFS= read -r line; do fail "connector $line"; done <<< "$bad"; fi
     fi
   else
-    info "connectors now: $(echo "$conns" | head -c 300)"
+    warn "jq not found: connector task states were not checked (install jq and run this again); connectors now: $(echo "$conns" | head -c 300)"
   fi
   [ -z "$kc_pid" ] && warn "Kafka Connect does not run on this server (the port is only forwarded): run this script on the server that runs it too, the S3 line must PASS there"
 else

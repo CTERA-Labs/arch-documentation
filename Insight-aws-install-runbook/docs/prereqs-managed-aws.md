@@ -12,8 +12,8 @@
   sibling prereqs-unmanaged-aws.md carries the same P-refs with Section
   5 absent and Section 6 re-authored as customer obligations; the Azure
   editions (prereqs-managed-azure.md, prereqs-unmanaged-azure.md) carry
-  the same P-refs in Azure form. Two prerequisites have no AWS
-  counterpart and are deliberately absent here (P-21, P-26 — the
+  the same P-refs in Azure form. Three prerequisites have no AWS
+  counterpart and are deliberately absent here (P-21, P-26, P-39 — the
   numbers stay reserved). AWS GovCloud (US) differences appear as boxed
   notes where they apply.
 
@@ -114,7 +114,7 @@ The installation is a sequence of gates. Each gate runs at a defined moment, und
 | P-37 ⚠ | Each Content Services tenant's Portal admin account, DirectIO keys and Enterprise Search settings — *Conditional* | Your Portal administrator | Before a Content Services tenant's first apply (the search settings: after it) | Your confirmation; `tenant secret status`; the tenant's verification |
 | P-38 ⚠ | Transit Gateway for a dual-network site — *Conditional* | Network team | Before the interview (the /26, the gateway's id); before the build (the gateway shared); as soon as the interview has run (the firewall, in and out; DNS); after the first apply (accept the attachment, the static route; the installer then applies again) | Readiness checks — cluster (the identity-provider and AI-endpoint connection tests); administrative-plane verification (both hostnames); your confirmation |
 
-*P-21 and P-26 exist only in the Azure editions of this document (the Azure management endpoint, and datacenter DNS forwarding for a storage private endpoint — neither has an AWS counterpart); P-32 exists only in the customer-provided-infrastructure edition (the bundle store is built for you here, Section 6). The reference numbers are kept stable across every edition.*
+*P-21, P-26 and P-39 exist only in the Azure editions of this document (the Azure management endpoint, datacenter DNS forwarding for a storage private endpoint, and the tenants store's Data Lake private endpoint — none has an AWS counterpart); P-32 exists only in the customer-provided-infrastructure edition (the bundle store is built for you here, Section 6). The reference numbers are kept stable across every edition.*
 
 ---
 
@@ -128,7 +128,7 @@ Cluster access is separate from sign-on, and on AWS it is **your IAM roles**: pe
 
 **Required.** An OIDC client for platform sign-on is registered in your identity provider, restricted to your organization's accounts, with: the callback address `https://<admin-host>/dex/callback` registered exactly, on the administrative hostname you chose for this AWS site (P-22); a client secret issued (in Entra, secret lifetime is capped at 24 months — record the expiry with the P-05 owner); consent granted for the requested sign-in permissions; and sign-in restricted to explicitly assigned people.
 
-On AWS this registration is useful only when the cluster has a route to your identity provider (P-20). A site that declares no route runs sign-on on the platform's own password database, and the registration waits until a route exists.
+On AWS this registration is useful only when the cluster has a route to your identity provider (P-20). A site that declares no route runs sign-on on the platform's own password database, and the registration waits until a route exists. It is not needed on install day: once the route exists, `cteraops sso apply` adds the identity provider to the installed site, asking for the issuer, the client ID and the client secret and testing them before anything changes.
 
 If your policy will not grant the session-renewal permission, record the explicit decision to run without it in the answers file — a permission that is requested but not consented fails every sign-in.
 
@@ -375,6 +375,8 @@ The cluster's network has **no route to the internet**: no internet gateway, no 
 ### P-20 — The cluster reaches the identity provider
 
 **Required when sign-on uses your identity provider.** One destination: **your identity provider's issuer** (the `issuer` URL of the connector in your customer configuration), on port 443, reached by the platform's sign-on service inside the cluster. A cloud identity provider such as Microsoft Entra is reachable only over the public internet — it has no private endpoint — and an on-premises provider only over your private network. Without a connector nothing needs this path: sign-on runs on the platform's own password database.
+
+**Added after install.** A site installed with password sign-on adds the route, and then the identity provider, later: the route as the infrastructure states it (on the reference build, `cteraops configure-tf`, the build re-applied, and the installation host replaced with `cteraops up --only provision-bastion`), then `cteraops sso apply`, which refuses while the route is still none.
 
 **Also required when a tenant runs Content Services.** Its sign-in service reaches **the Content Services sign-in issuer** you declare in the customer configuration (`contentServices.signIn.issuer`) over the **same declared route**, the proxy included. A site that adds the declaration later re-runs the readiness checks with it, before its first Content Services tenant.
 

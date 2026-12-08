@@ -73,7 +73,7 @@ requirement in full.
 | 0.5 | The ranges allowed to reach the site: your users, the CTERA Portal's servers, **the VPN clients that will run `cteraops`** | P-10 | Network team | Hours | |
 | 0.6 | Two host names, and the person who owns the DNS zone | P-22, P-23 | DNS owner | Days | |
 | 0.7 | The certificate chain for both names, run through `cteraops cert prepare` ([Step 1.3](#step-13--install-cteraops-and-prepare-the-certificate), [certificates.md](certificates.md)) | P-24 | Certificate owner | Days | |
-| 0.8 | The identity provider's sign-in application: issuer, client id, client secret, groups ([okta-config-guide.md](../okta-config-guide.md), [entra-config-guide.md](../entra-config-guide.md)); for Okta, the platform's NAT addresses allowed to Okta. Decide before the install whether the site uses one: platform release 1.0.12 cannot add an identity provider after the install (a site without one signs in with a password) | P-01, P-02, P-20 | Identity team | Days | |
+| 0.8 | The identity provider's sign-in application: issuer, client id, client secret, groups ([okta-config-guide.md](../okta-config-guide.md), [entra-config-guide.md](../entra-config-guide.md)); for Okta, the platform's NAT addresses allowed to Okta. Not needed to install: a site installed with password sign-in adds it later with `cteraops sso apply` ([Step 6.5](#step-65--add-the-identity-provider-later)) | P-01, P-02, P-20 | Identity team | Days | |
 | 0.9 | The AI endpoint's API key, or the Bedrock access of 0.1 | P-28 | AWS account owner, or the AI service's owner | Days | |
 | 0.10 | The Portal: its build, its network path to the site, its S3 reach ([portal-integration-aws.md](portal-integration-aws.md)). For a Content Services tenant also: the cluster's path to the Portal and each DirectIO host, the tenant's sign-in application, and the Portal accounts and keys of P-37 | P-35, P-36, P-37 | Portal administrator | Days | |
 | 0.11 | The people: who runs Terraform, who has admin credentials, who owns DNS, who answers for the network, who is on call on the day | P-08 | Installer | Days | |
@@ -1398,7 +1398,7 @@ sso:
 | `sso.roleMappings` | Who is a platform admin or viewer. `groups` are the values your identity provider sends (with Microsoft Entra, the application roles); `platform-admin` must not be empty. |
 | `sso.gatewayCert` | `customer` when you supply your own certificate in the intake; leave the line out to use a certificate the platform issues |
 | `sso.caBundle` | **Required with `gatewayCert: customer`**, public authority or private: the self-signed root of the chain, `cert-prepared/ca-bundle.pem`. Without it the platform's own components cannot trust the gateway's certificate and Dashboards, the workflows server and the gateway gate fail. |
-| `sso.connector` | Your identity provider. Leave the block out when the route to the identity provider is `none`; the site then signs in with its own password database. |
+| `sso.connector` | Your identity provider. Leave the block out when the route to the identity provider is `none`; the site then signs in with its own password database, and `cteraops sso apply` adds the identity provider later ([Step 6.5](#step-65--add-the-identity-provider-later)). |
 | `contentServices.signIn` | Add it only when the site runs Content Services tenants: the issuer of the identity provider those users sign in with |
 
 Do not put anything the infrastructure decides in this file (region,
@@ -1682,6 +1682,93 @@ that the certificate the site serves does not chain to.
 record and the site-trust ConfigMap agree; `cteraops verify` ends as in
 Step 6.3. The CTERA Portal's Java runtime trusts the new root (Step 7.2).
 
+### Step 6.5 — Add the identity provider later
+
+For a site installed with password sign-in (identity-provider route
+`none`). Run the parts in this order: the route first, because `cteraops
+sso apply` refuses while the route is `none`, and the route replaces the
+installation host, which is best done before the upgrade.
+
+**1. The route (your infrastructure team).** From the site folder:
+
+```
+cteraops configure-tf --idp-egress route/customer
+```
+
+It asks the rest; the answers in brackets are the site's current ones:
+
+| Question | Answer |
+|---|---|
+| Identity provider's public ranges (dual-network site) | `entra`: Microsoft Entra ID's sign-in ranges, shipped with the platform terraform. `list`: you give your identity provider's ranges. `none`: the identity provider is already inside the ranges pods may reach |
+| Which Entra (with `entra`) | `public` (commercial Entra) or `usgovernment` (Entra Government, GCC High) |
+| Your identity provider's ranges (with `list`) | Its published address ranges, comma-separated |
+
+A site with one range answers `route/nat` instead, and re-applies
+`bootstrap-provisioner` with admin credentials first (Step 4.2). The
+command writes both copies of `terraform.tfvars`; then, in the site's
+`terraform` folder:
+
+```
+terraform plan -out site.plan
+terraform apply site.plan
+```
+
+The installation host is replaced (the route is one of its facts). Set up
+the new one:
+
+```
+cteraops up --only provision-bastion
+```
+
+On your network: your firewall admits TCP 443 from the platform's three NAT
+addresses to the identity provider, and on a dual-network site your network
+carries the identity provider's public ranges onward from the Transit
+Gateway and brings the replies back to the site's /26 (P-38).
+
+**2. The platform release that reads the identity provider from the site.**
+Skip this part when the site already runs it. A site without an identity
+provider upgrades with nothing before it:
+
+```
+cteraops upgrade --version <the new release>
+```
+
+A site that already has an identity provider (you change or remove it in
+part 3) first places it where the new release reads it, with the identity
+provider unchanged (press Enter at each question), then upgrades:
+
+```
+cteraops sso apply --version <the new release>
+cteraops upgrade --version <the new release>
+```
+
+Without that step the upgrade stops at the `site-sso-connector` check,
+which names the same command.
+
+**3. The identity provider.**
+
+```
+cteraops sso apply
+```
+
+It asks the questions `init` asks (Microsoft Entra ID or not, the issuer,
+the client ID), writes them into `customer-config.yaml` (the previous file
+stays as `customer-config.yaml.bak`), shows the plan, asks the client secret
+(nothing is shown) and asks you to type `sso`. The secret is tested against
+the identity provider from the cluster before anything changes; then the
+sign-on service restarts with it. Your identity provider must send, as
+groups, exactly the role group values answered at install (by default
+`platform-admin` and `platform-viewer`). `apply` needs a terminal.
+
+**Check:** `cteraops verify-admin`, a sign-in through the identity
+provider, and a sign-in as `admin@ctera.local`.
+
+`cteraops sso status` shows what the site runs and whether the sign-on
+service's link to the connector's secret is as the platform wrote it;
+`cteraops sso apply --remove` takes the identity provider out again (its
+secret stays in the secret manager). A proxy route (`proxy`) cannot be
+added after install: choose `route/customer` or `route/nat`.
+
 ---
 
 ## Part 7 — Create the first tenant
@@ -1907,6 +1994,7 @@ certificate chain the gateway serves, and the recent warnings. Send
 | `push-artifacts` says the certified tag exists with different content (an answer rendered into the release, `sso.caBundle`, changed) and the install is **not sealed** | Stop and call CTERA. Release tags cannot be changed; replacing one is a manual step CTERA performs on the site's Git service. |
 | The gateway serves the wrong or an incomplete certificate | Run `cteraops cert prepare` on what you have; then, on an installed site, write it with `aws secretsmanager put-secret-value` to `<prefix>-platform/ctera-gateway-tls-crt` (and `-key` when the key changed) with your own sign-in, which needs `secretsmanager:PutSecretValue` on `<prefix>-platform/ctera-gateway-tls-*` ([certificates.md](certificates.md#replace-the-gateway-certificate)). The gateway picks it up within an hour. A new root: [Step 6.4](#step-64--move-to-the-real-certificate). |
 | You added a CA to the CA bundle of an installed site (for example the Portal's) | `cteraops ca-bundle plan`, then `cteraops ca-bundle apply` (platform releases with site trust). A new root for the gateway certificate: [Step 6.4](#step-64--move-to-the-real-certificate). |
+| You add, change or remove the identity provider of an installed site | [Step 6.5](#step-65--add-the-identity-provider-later), in its order: the route (`cteraops configure-tf`, the Terraform apply, `cteraops up --only provision-bastion`, your firewall), the release that reads the identity provider from the site (without an identity provider: `cteraops upgrade --version <new>` only; with one: `cteraops sso apply --version <new>` with it unchanged, then the upgrade), then `cteraops sso apply`. An upgrade refused by the `site-sso-connector` check: `cteraops sso apply --version <the release the upgrade brings>` with the identity provider unchanged, then the upgrade again. |
 | `verify-platform` ends with an application whose last operation failed, and the cause is fixed | `verify-platform` starts that application's sync again, once, when it has been stuck for two polls. To do it yourself: `kubectl patch application <name> -n argocd --type merge -p '{"operation":{"sync":{}}}'` on the installation host. `--no-resync` turns the automatic start off. |
 | `up` stops at a tier role | `cteraops check-account`: it names the missing policy and writes the command. |
 | The admin host is unreachable from the laptop | `cteraops verify-admin`: a timeout is the security group or the route, a refusal is the listener or the targets. On a dual-network site a timeout is also your firewall, a missing return or static route on the Transit Gateway, or a laptop range that is not in `lb_ingress_cidrs`. |
