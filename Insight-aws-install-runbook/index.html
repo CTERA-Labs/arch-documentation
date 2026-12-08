@@ -163,6 +163,7 @@
 
         .copy-btn:hover { background: var(--primary-color); border-color: var(--primary-color); }
         .copy-btn.copied { background: #16a34a; border-color: #16a34a; }
+        .doc a.copy-btn { right: 4.6rem; text-decoration: none; color: #e2e8f0; }
 
         .loading, .error { text-align: center; padding: 3rem; color: var(--text-secondary); }
         .error { color: #dc2626; }
@@ -317,6 +318,23 @@
                 buildToc(doc);
                 rewriteLinks(doc, DOCS[name].dir);
                 addCopyButtons(doc);
+                const scripts = Object.entries(DOCS).filter(([, d]) => d.file);
+                doc.querySelectorAll(':not(pre) > code').forEach(code => {
+                    const hit = scripts.find(([, d]) => new RegExp('^(\\S*/)?' + d.file.replace('.', '\\.') + '$').test(code.textContent));
+                    if (!hit || code.closest('a')) return;
+                    const a = document.createElement('a');
+                    a.href = '?doc=' + hit[0];
+                    code.replaceWith(a);
+                    a.appendChild(code);
+                });
+                if (DOCS[name].file) {
+                    const dl = document.createElement('a');
+                    dl.className = 'copy-btn';
+                    dl.href = new URL('docs/' + file, location.origin + base).href;
+                    dl.download = file;
+                    dl.textContent = 'Download';
+                    doc.querySelector('.code-block').appendChild(dl);
+                }
                 if (location.hash) {
                     const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
                     if (target) target.scrollIntoView();
