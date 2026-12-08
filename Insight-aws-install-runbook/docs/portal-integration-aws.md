@@ -88,6 +88,36 @@ parse-checked only.
 
 **Check:** the script ends with `ALL PASSED`.
 
+### The initial-load preflight, on every Portal server
+
+Once the tenant is ready, and before Insight is configured in the Portal,
+run `customer-docs/scripts/preflight-check.sh` as root on every Portal
+server. It only reads: no file, setting, job or key is changed.
+
+```bash
+sudo bash preflight-check.sh <user host>/<tenant> <region> [expected Portal version]
+```
+
+`<region>` is the site's region, where the tenant's bucket is. The Portal
+version defaults to `8.4.4000.73`. What it checks depends on what the
+server runs:
+
+- **A database server** (the main or a replica): the `ctera-insight-initial-load`
+  package, its job definition and Docker image, `jq`, `curl`, `docker`,
+  `nomad`, `consul` and `psql`, the export and log directories (group
+  `ctera`, mode 2775, 20 GB free), the Nomad node and Consul KV, the
+  database (a replica must be under 3600 s behind), `sdconv`, and the
+  network.
+- **The server that runs Kafka Connect:** the connectors and the network.
+  The live stream writes to S3 from this server, so its S3 line must pass,
+  or nothing reaches the tenant after the initial load.
+
+Each line is `PASS`, `WARN`, `FAIL` or `INFO`; the exit code is 1 when
+anything failed.
+
+**Check:** every server ends with `READY`. Fix each `FAIL` line before the
+key pair is entered.
+
 ## 5. The tenant's keys, the portal id, the first data
 
 1. After `cteraops tenant apply`, give the tenant's key pair to the Portal

@@ -179,7 +179,7 @@
         <a class="home" href="../index.html">← Arch Documentation</a>
         <span class="title">Insight AWS Install Runbook</span>
         <select id="doc-select" aria-label="Document"></select>
-        <span class="source">Source: release-bundle-service PR #127 (6a2bdd7)</span>
+        <span class="source">Source: release-bundle-service PR #127 (042d863)</span>
     </div>
 
     <div class="layout">
@@ -196,7 +196,8 @@
             'aws-govcloud-ai': { title: 'AWS GovCloud AI', dir: 'customer-docs' },
             'aws-iam-config-guide': { title: 'AWS IAM configuration guide', dir: '' },
             'okta-config-guide': { title: 'Okta configuration guide', dir: '' },
-            'entra-config-guide': { title: 'Entra configuration guide', dir: '' }
+            'entra-config-guide': { title: 'Entra configuration guide', dir: '' },
+            'preflight-check': { title: 'Portal preflight check (script)', dir: 'customer-docs/scripts', file: 'preflight-check.sh' }
         };
         const REPO_BLOB = 'https://github.com/ctera-insight/release-bundle-service/blob/main/';
 
@@ -308,9 +309,11 @@
             const doc = document.getElementById('doc');
             try {
                 const base = /\/$|\.html$/.test(location.pathname) ? location.pathname : location.pathname + '/';
-                const res = await fetch(new URL('docs/' + name + '.md', location.origin + base));
+                const file = DOCS[name].file || name + '.md';
+                const res = await fetch(new URL('docs/' + file, location.origin + base));
                 if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
-                doc.innerHTML = marked.parse(await res.text(), { gfm: true });
+                const text = await res.text();
+                doc.innerHTML = marked.parse(DOCS[name].file ? '# ' + file + '\n\n```bash\n' + text + '\n```' : text, { gfm: true });
                 buildToc(doc);
                 rewriteLinks(doc, DOCS[name].dir);
                 addCopyButtons(doc);

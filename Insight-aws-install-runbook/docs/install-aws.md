@@ -1839,6 +1839,21 @@ CTERA gives them to the Portal administrator:
 
 (Windows Portal servers: `pwsh .\portal-side-check.ps1 -AdminHost <admin host> -UserHost <user host> -CaBundle ca-bundle.pem`.)
 
+Then, with the tenant ready and before Insight is configured in the
+Portal, the Portal administrator runs the initial-load preflight as root on
+**every** Portal server: each database server (the main and any replica)
+and the server that runs Kafka Connect. It only reads. `<region>` is the
+site's region (the tenant's bucket); `customer-docs/scripts/preflight-check.sh`:
+
+```bash
+sudo bash preflight-check.sh <user host>/<tenant> <region>
+```
+
+**Check:** every server ends with `READY`. Fix each `FAIL` line before the
+key pair is entered; on the server that runs Kafka Connect the S3 line must
+pass, or nothing reaches the tenant after the initial load
+([portal-integration-aws.md](portal-integration-aws.md), section 4).
+
 Then give the tenant's key pair to your Portal admin:
 
 ```
