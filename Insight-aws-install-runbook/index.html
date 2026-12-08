@@ -179,7 +179,7 @@
         <a class="home" href="../index.html">← Arch Documentation</a>
         <span class="title">Insight AWS Install Runbook</span>
         <select id="doc-select" aria-label="Document"></select>
-        <span class="source">Source: release-bundle-service PR #127 (042d863)</span>
+        <span class="source">Source: release-bundle-service PR #127 (98f7185)</span>
     </div>
 
     <div class="layout">
@@ -197,6 +197,8 @@
             'aws-iam-config-guide': { title: 'AWS IAM configuration guide', dir: '' },
             'okta-config-guide': { title: 'Okta configuration guide', dir: '' },
             'entra-config-guide': { title: 'Entra configuration guide', dir: '' },
+            'portal-side-check': { title: 'Portal-side check (script, Linux)', dir: 'customer-docs/scripts', file: 'portal-side-check.sh' },
+            'portal-side-check-ps1': { title: 'Portal-side check (script, Windows)', dir: 'customer-docs/scripts', file: 'portal-side-check.ps1' },
             'preflight-check': { title: 'Portal preflight check (script)', dir: 'customer-docs/scripts', file: 'preflight-check.sh' }
         };
         const REPO_BLOB = 'https://github.com/ctera-insight/release-bundle-service/blob/main/';
@@ -313,7 +315,7 @@
                 const res = await fetch(new URL('docs/' + file, location.origin + base));
                 if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
                 const text = await res.text();
-                doc.innerHTML = marked.parse(DOCS[name].file ? '# ' + file + '\n\n```bash\n' + text + '\n```' : text, { gfm: true });
+                doc.innerHTML = marked.parse(DOCS[name].file ? '# ' + file + '\n\n```' + (file.endsWith('.ps1') ? 'powershell' : 'bash') + '\n' + text + '\n```' : text, { gfm: true });
                 buildToc(doc);
                 rewriteLinks(doc, DOCS[name].dir);
                 addCopyButtons(doc);
