@@ -54,6 +54,14 @@
     {
       "source": "/okta-installation/",
       "destination": "/okta-installation/index.html"
+    },
+    {
+      "source": "/Insight-aws-install-runbook",
+      "destination": "/Insight-aws-install-runbook/index.html"
+    },
+    {
+      "source": "/Insight-aws-install-runbook/",
+      "destination": "/Insight-aws-install-runbook/index.html"
     }
   ],
   "headers": [
